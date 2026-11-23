@@ -1,721 +1,1139 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Conversor de Áudio Universal</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            brand: {
-              50: '#f0fdf4',
-              100: '#dcfce7',
-              500: '#22c55e',
-              600: '#16a34a',
-              700: '#15803d',
-              900: '#14532d',
-            }
-          }
-        }
-      }
-    }
-  </script>
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-    body { font-family: 'Inter', sans-serif; }
-    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
-    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-    .custom-scrollbar::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
-    .dark .custom-scrollbar::-webkit-scrollbar-thumb { background: #475569; }
-    .drag-over { border-color: #22c55e !important; background-color: rgba(34, 197, 94, 0.05) !important; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>SKY HOP 3D</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #060913;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: #fff;
+  }
+
+  #app {
+    position: fixed;
+    inset: 0;
+    width: 100dvw;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 1;
+  }
+
+  .hud {
+    position: fixed;
+    top: max(6px, env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+    max-width: 96vw;
+  }
+
+  .scoreboard {
+    background: rgba(10, 15, 29, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(8px);
+    border-radius: 12px;
+    padding: 6px 12px;
+    font-size: 12px;
+    line-height: 1.32;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    white-space: nowrap;
+  }
+
+  .score-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .score-sep {
+    height: 1px;
+    background: rgba(255, 255, 255, 0.16);
+    margin: 2px 0;
+  }
+
+  .teuzin-txt {
+    color: #38bdf8;
+  }
+
+  .niella-txt {
+    color: #f472b6;
+  }
+
+  .status-chip {
+    background: rgba(10, 15, 29, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(8px);
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    pointer-events: auto;
+    white-space: nowrap;
+  }
+
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 8px #22c55e;
+  }
+
+  .dot.off {
+    background: #ef4444;
+    box-shadow: 0 0 8px #ef4444;
+  }
+
+  .btn-swap {
+    background: rgba(255, 255, 255, 0.12);
+    border: none;
+    color: #fff;
+    border-radius: 999px;
+    padding: 3px 8px;
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .btn-swap:active {
+    transform: scale(0.94);
+  }
+
+  .pick-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: radial-gradient(circle at 50% 25%, rgba(30, 58, 138, 0.72), rgba(6, 9, 19, 0.92));
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
+
+  .pick-overlay.hidden {
+    display: none;
+  }
+
+  .pick-box {
+    background: rgba(12, 18, 34, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 20px;
+    padding: 16px;
+    width: 100%;
+    max-width: 340px;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+  }
+
+  .pick-title {
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: 1.5px;
+    margin-bottom: 12px;
+    background: linear-gradient(90deg, #38bdf8, #f472b6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .pick-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .pick-btn {
+    border: 2px solid rgba(255, 255, 255, 0.14);
+    background: rgba(30, 41, 59, 0.85);
+    border-radius: 16px;
+    padding: 14px 8px;
+    color: #fff;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    transition: transform 0.1s;
+  }
+
+  .pick-btn:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+
+  .pick-btn.teuzin {
+    border-color: rgba(56, 189, 248, 0.65);
+  }
+
+  .pick-btn.niella {
+    border-color: rgba(244, 114, 182, 0.65);
+  }
+
+  .pick-btn.busy {
+    opacity: 0.48;
+  }
+
+  .pick-name {
+    font-size: 14px;
+    font-weight: 900;
+  }
+
+  .pick-tag {
+    font-size: 10px;
+    font-weight: 700;
+    color: #cbd5e1;
+  }
+
+  .joy-zone {
+    position: fixed;
+    left: max(14px, env(safe-area-inset-left));
+    bottom: max(14px, env(safe-area-inset-bottom));
+    width: clamp(104px, 24vw, 134px);
+    height: clamp(104px, 24vw, 134px);
+    border-radius: 50%;
+    background: rgba(15, 23, 42, 0.42);
+    border: 2px solid rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(4px);
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .joy-stick {
+    width: 42%;
+    height: 42%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.92), rgba(148, 163, 184, 0.72));
+    box-shadow: 0 5px 14px rgba(0, 0, 0, 0.45);
+    transform: translate3d(0px, 0px, 0px);
+    pointer-events: none;
+  }
+
+  .jump-btn {
+    position: fixed;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: max(16px, env(safe-area-inset-bottom));
+    width: clamp(78px, 19vw, 98px);
+    height: clamp(78px, 19vw, 98px);
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, rgba(56, 189, 248, 0.88), rgba(37, 99, 235, 0.88));
+    border: 2.5px solid rgba(255, 255, 255, 0.35);
+    box-shadow: 0 8px 24px rgba(37, 99, 235, 0.48);
+    color: #fff;
+    font-size: clamp(24px, 5.5vw, 32px);
+    font-weight: 900;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.06s ease;
+  }
+
+  .jump-btn.pressed {
+    transform: scale(0.9);
+  }
+</style>
 </head>
-<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+<body>
+<div id="app">
+  <canvas id="c3d"></canvas>
 
-  <header class="border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur sticky top-0 z-50">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-brand-500 flex items-center justify-center text-white shadow-lg shadow-brand-500/30">
-          <i data-lucide="music" class="w-6 h-6"></i>
-        </div>
-        <div>
-          <h1 class="font-bold text-lg leading-tight">AudioConvert Pro</h1>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Suporte AUD, MP3, WAV, OGG, M4A &amp; mais</p>
-        </div>
+  <div class="hud">
+    <div class="scoreboard">
+      <div class="score-line">
+        <span class="teuzin-txt">Teuzin:</span>
+        <span id="teuzinFase">Fase 1</span>
       </div>
+      <div class="score-sep"></div>
+      <div class="score-line">
+        <span class="niella-txt">Niella:</span>
+        <span id="niellaFase">Fase 1</span>
+      </div>
+    </div>
 
-      <div class="flex items-center gap-2">
-        <button id="themeToggle" class="p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors" title="Alternar tema">
-          <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
-          <i data-lucide="moon" class="w-5 h-5 block dark:hidden"></i>
+    <div class="status-chip">
+      <span class="dot" id="connDot"></span>
+      <span id="whoBadge">---</span>
+      <button class="btn-swap" id="swapBtn">TROCAR</button>
+    </div>
+  </div>
+
+  <div class="pick-overlay" id="pickOverlay">
+    <div class="pick-box">
+      <div class="pick-title">SKY HOP 3D</div>
+      <div class="pick-grid">
+        <button class="pick-btn teuzin" id="pickTeuzin">
+          <span class="pick-name">Teuzin</span>
+          <span class="pick-tag" id="tagTeuzin">LIVRE</span>
+        </button>
+        <button class="pick-btn niella" id="pickNiella">
+          <span class="pick-name">Niella</span>
+          <span class="pick-tag" id="tagNiella">LIVRE</span>
         </button>
       </div>
     </div>
-  </header>
-
-  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 flex flex-col gap-8">
-    
-    <section>
-      <div id="dropzone" class="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-brand-500 dark:hover:border-brand-500 rounded-3xl p-8 sm:p-12 text-center bg-white dark:bg-slate-800/50 shadow-sm transition-all duration-200 cursor-pointer flex flex-col items-center justify-center gap-4 group">
-        <input type="file" id="fileInput" multiple class="hidden">
-        
-        <div class="w-16 h-16 rounded-2xl bg-brand-50 dark:bg-slate-800 group-hover:scale-110 flex items-center justify-center text-brand-600 dark:text-brand-500 transition-transform duration-200 shadow-sm">
-          <i data-lucide="upload-cloud" class="w-8 h-8"></i>
-        </div>
-        
-        <div class="max-w-md">
-          <h2 class="text-xl font-semibold mb-1">Arraste seus arquivos de áudio aqui</h2>
-          <p class="text-sm text-slate-500 dark:text-slate-400">Aceita .AUD, .MP3, .WAV, .OGG, .AAC, .M4A, .FLAC, .WMA, .AIFF e vídeos.</p>
-        </div>
-
-        <button type="button" id="selectBtn" class="mt-2 px-6 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-medium text-sm hover:opacity-90 transition-opacity shadow-sm flex items-center gap-2">
-          <i data-lucide="folder-open" class="w-4 h-4"></i>
-          Selecionar Arquivos
-        </button>
-      </div>
-    </section>
-
-    <section id="configSection" class="bg-white dark:bg-slate-800 rounded-2xl p-6 border border-slate-200 dark:border-slate-700/60 shadow-sm">
-      <h3 class="text-base font-semibold mb-4 flex items-center gap-2">
-        <i data-lucide="sliders" class="w-5 h-5 text-brand-500"></i>
-        Configurações Globais de Saída
-      </h3>
-      
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div>
-          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2 uppercase tracking-wider">Formato de Saída</label>
-          <select id="globalFormat" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm font-medium focus:ring-2 focus:ring-brand-500 focus:outline-none">
-            <option value="mp3" selected>MP3 (.mp3)</option>
-            <option value="wav">WAV (.wav)</option>
-            <option value="ogg">OGG (.ogg)</option>
-          </select>
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2 uppercase tracking-wider">Sample Rate (Hz)</label>
-          <select id="globalSampleRate" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm font-medium focus:ring-2 focus:ring-brand-500 focus:outline-none">
-            <option value="keep">Manter Original</option>
-            <option value="44100" selected>44100 Hz (Qualidade CD)</option>
-            <option value="48000">48000 Hz (Estúdio)</option>
-            <option value="22050">22050 Hz (Voz / Rádio)</option>
-          </select>
-        </div>
-
-        <div id="bitrateContainer">
-          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2 uppercase tracking-wider">Bitrate (kbps)</label>
-          <select id="globalBitrate" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm font-medium focus:ring-2 focus:ring-brand-500 focus:outline-none">
-            <option value="128">128 kbps</option>
-            <option value="192">192 kbps</option>
-            <option value="256">256 kbps</option>
-            <option value="320" selected>320 kbps (Máxima)</option>
-          </select>
-        </div>
-      </div>
-    </section>
-
-    <section id="filesSection" class="hidden flex flex-col gap-4">
-      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-sm">
-        <div>
-          <div class="text-sm font-semibold">Fila de Áudios (<span id="fileCount">0</span>)</div>
-          <div class="text-xs text-slate-500 dark:text-slate-400" id="totalSizeText">Tamanho total: 0 MB</div>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          <button id="clearBtn" class="px-3.5 py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-medium transition-colors flex items-center gap-1.5">
-            <i data-lucide="trash-2" class="w-4 h-4"></i>
-            Limpar Fila
-          </button>
-          
-          <button id="convertAllBtn" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-md shadow-brand-500/20 transition-all flex items-center gap-1.5">
-            <i data-lucide="play" class="w-4 h-4"></i>
-            Converter Todos
-          </button>
-
-          <button id="downloadZipBtn" disabled class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold shadow-md transition-all flex items-center gap-1.5">
-            <i data-lucide="archive" class="w-4 h-4"></i>
-            Baixar Tudo (.ZIP)
-          </button>
-        </div>
-      </div>
-
-      <div id="overallProgressContainer" class="hidden bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-sm flex flex-col gap-2">
-        <div class="flex justify-between text-xs font-medium">
-          <span id="overallStatusText" class="text-brand-600 dark:text-brand-400">Processando...</span>
-          <span id="overallPercentText">0%</span>
-        </div>
-        <div class="w-full bg-slate-100 dark:bg-slate-700 rounded-full h-2.5 overflow-hidden">
-          <div id="overallProgressBar" class="bg-brand-500 h-2.5 rounded-full transition-all duration-300 w-0"></div>
-        </div>
-      </div>
-
-      <div id="fileList" class="flex flex-col gap-3 custom-scrollbar max-h-[600px] overflow-y-auto pr-1"></div>
-    </section>
-
-  </main>
-
-  <footer class="mt-auto border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
-    Processamento 100% client-side no seu navegador.
-  </footer>
-
-  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white dark:bg-white dark:text-slate-900 px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 text-sm font-medium">
-    <i id="toastIcon" data-lucide="info" class="w-5 h-5 text-brand-400"></i>
-    <span id="toastMsg">Notificação</span>
   </div>
 
-  <script>
-    lucide.createIcons();
+  <div class="joy-zone" id="joyZone">
+    <div class="joy-stick" id="joyStick"></div>
+  </div>
+  <button class="jump-btn" id="jumpBtn">▲</button>
+</div>
 
-    const themeToggle = document.getElementById('themeToggle');
-    themeToggle.addEventListener('click', () => {
-      document.documentElement.classList.toggle('dark');
-    });
+<script type="module">
+  import * as THREE from "https://esm.sh/three@0.165.0";
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import {
+    getDatabase,
+    ref,
+    update,
+    onValue,
+    onDisconnect,
+    runTransaction,
+    get
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-    const state = {
-      files: []
-    };
+  const firebaseConfig = {
+    apiKey: "AIzaSyBqRAsWfP4w-r82PZOaJcDck7W8Aeph3p8",
+    authDomain: "teuzin-games.firebaseapp.com",
+    databaseURL: "https://teuzin-games-default-rtdb.firebaseio.com",
+    projectId: "teuzin-games",
+    storageBucket: "teuzin-games.firebasestorage.app",
+    messagingSenderId: "548192563345",
+    appId: "1:548192563345:web:e729e39f9f266aa6a68f30",
+    measurementId: "G-CB585E4B4Z"
+  };
 
-    const dropzone = document.getElementById('dropzone');
-    const fileInput = document.getElementById('fileInput');
-    const selectBtn = document.getElementById('selectBtn');
-    const configSection = document.getElementById('configSection');
-    const filesSection = document.getElementById('filesSection');
-    const fileList = document.getElementById('fileList');
-    const fileCount = document.getElementById('fileCount');
-    const totalSizeText = document.getElementById('totalSizeText');
-    const clearBtn = document.getElementById('clearBtn');
-    const convertAllBtn = document.getElementById('convertAllBtn');
-    const downloadZipBtn = document.getElementById('downloadZipBtn');
-    const globalFormat = document.getElementById('globalFormat');
-    const globalSampleRate = document.getElementById('globalSampleRate');
-    const globalBitrate = document.getElementById('globalBitrate');
-    const bitrateContainer = document.getElementById('bitrateContainer');
-    const overallProgressContainer = document.getElementById('overallProgressContainer');
-    const overallProgressBar = document.getElementById('overallProgressBar');
-    const overallPercentText = document.getElementById('overallPercentText');
-    const overallStatusText = document.getElementById('overallStatusText');
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
 
-    globalFormat.addEventListener('change', () => {
-      bitrateContainer.style.display = globalFormat.value === 'mp3' ? 'block' : 'none';
-    });
+  const ROOT_PATH = "skyhop3d_tn";
+  const clientId = "c_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
-    ['dragenter', 'dragover'].forEach(evt => {
-      dropzone.addEventListener(evt, (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        dropzone.classList.add('drag-over');
-      });
-    });
+  let myPlayer = null;
+  let worldSeed = 777123;
 
-    ['dragleave', 'drop'].forEach(evt => {
-      dropzone.addEventListener(evt, (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        dropzone.classList.remove('drag-over');
-      });
-    });
+  const STEP_Y = 3.2;
+  const BLOCK_H = 0.7;
+  const PLAYER_W = 0.82;
+  const PLAYER_H = 1.15;
+  const PLAYER_D = 0.82;
+  const GRAVITY = 28.0;
+  const JUMP_VEL = 13.8;
+  const MOVE_SPEED = 7.4;
 
-    dropzone.addEventListener('click', (e) => {
-      if (e.target !== selectBtn && !selectBtn.contains(e.target)) {
-        fileInput.click();
+  const players = {
+    teuzin: {
+      active: false,
+      uid: null,
+      x: -1.1,
+      y: 0.58,
+      z: 0,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      tx: -1.1,
+      ty: 0.58,
+      tz: 0,
+      tvx: 0,
+      tvy: 0,
+      tvz: 0,
+      onGround: true,
+      facing: 1,
+      phase: 1,
+      maxStep: 0,
+      animTime: 0,
+      squashY: 1,
+      ts: 0
+    },
+    niella: {
+      active: false,
+      uid: null,
+      x: 1.1,
+      y: 0.58,
+      z: 0,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      tx: 1.1,
+      ty: 0.58,
+      tz: 0,
+      tvx: 0,
+      tvy: 0,
+      tvz: 0,
+      onGround: true,
+      facing: 1,
+      phase: 1,
+      maxStep: 0,
+      animTime: 0,
+      squashY: 1,
+      ts: 0
+    }
+  };
+
+  const canvas = document.getElementById("c3d");
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x070b17);
+  scene.fog = new THREE.FogExp2(0x070b17, 0.016);
+
+  const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.1, 220);
+
+  const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x1e1b4b, 1.15);
+  scene.add(hemiLight);
+
+  const dirLight = new THREE.DirectionalLight(0xffffff, 1.8);
+  dirLight.position.set(12, 26, 16);
+  dirLight.castShadow = true;
+  dirLight.shadow.mapSize.set(1024, 1024);
+  dirLight.shadow.camera.near = 2;
+  dirLight.shadow.camera.far = 90;
+  const dCam = 22;
+  dirLight.shadow.camera.left = -dCam;
+  dirLight.shadow.camera.right = dCam;
+  dirLight.shadow.camera.top = dCam;
+  dirLight.shadow.camera.bottom = -dCam;
+  scene.add(dirLight);
+  scene.add(dirLight.target);
+
+  const rimLight = new THREE.PointLight(0x38bdf8, 2.2, 28);
+  scene.add(rimLight);
+
+  const gridHelper = new THREE.GridHelper(180, 90, 0x1e293b, 0x0f172a);
+  gridHelper.position.y = -4;
+  scene.add(gridHelper);
+
+  const blockGroup = new THREE.Group();
+  scene.add(blockGroup);
+
+  const blockGeo = new THREE.BoxGeometry(1, 1, 1);
+  const startMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.25 });
+  const normalMatA = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.35, metalness: 0.35, emissive: 0x0b1d4d, emissiveIntensity: 0.4 });
+  const normalMatB = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.35, metalness: 0.35, emissive: 0x082f49, emissiveIntensity: 0.4 });
+  const milestoneMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.28, metalness: 0.5, emissive: 0x78350f, emissiveIntensity: 0.65 });
+
+  const generatedBlocks = new Map();
+
+  function hashSeed(n) {
+    let x = (n ^ worldSeed) >>> 0;
+    x = Math.imul(x ^ (x >>> 16), 0x85ebca6b) >>> 0;
+    x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35) >>> 0;
+    return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
+  }
+
+  function getBlockAt(idx) {
+    if (idx <= 0) {
+      return { idx: 0, x: 0, y: 0, z: 0, w: 6.4, h: BLOCK_H, d: 5.2, kind: "start" };
+    }
+    const r1 = hashSeed(idx * 31 + 7);
+    const r2 = hashSeed(idx * 53 + 19);
+    const r3 = hashSeed(idx * 97 + 41);
+
+    const prev = getBlockAt(idx - 1);
+    const dir = (r1 < 0.5 ? -1 : 1);
+    const spanX = 2.2 + r2 * 2.5;
+    let nx = prev.x + dir * spanX;
+    if (nx > 8.5) nx = prev.x - spanX * 0.85;
+    if (nx < -8.5) nx = prev.x + spanX * 0.85;
+    nx = Math.max(-9.5, Math.min(9.5, nx));
+
+    const nz = (r3 - 0.5) * 4.2;
+    const ny = idx * STEP_Y;
+    const w = Math.max(2.6, 3.9 - (idx % 25) * 0.025 + r1 * 0.65);
+    const d = Math.max(2.5, 3.4 - (idx % 20) * 0.02 + r2 * 0.55);
+    const kind = idx % 10 === 0 ? "milestone" : "normal";
+
+    return { idx, x: nx, y: ny, z: nz, w, h: BLOCK_H, d, kind };
+  }
+
+  function ensureBlocksAround(centerIdx) {
+    const minIdx = Math.max(0, centerIdx - 6);
+    const maxIdx = centerIdx + 18;
+
+    for (let i = minIdx; i <= maxIdx; i++) {
+      if (!generatedBlocks.has(i)) {
+        const data = getBlockAt(i);
+        const mat = data.kind === "start"
+          ? startMat
+          : data.kind === "milestone"
+            ? milestoneMat
+            : (i % 2 === 0 ? normalMatA : normalMatB);
+        const mesh = new THREE.Mesh(blockGeo, mat);
+        mesh.scale.set(data.w, data.h, data.d);
+        mesh.position.set(data.x, data.y, data.z);
+        mesh.receiveShadow = true;
+        mesh.castShadow = true;
+        blockGroup.add(mesh);
+        generatedBlocks.set(i, { data, mesh });
       }
-    });
-    selectBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      fileInput.click();
-    });
-
-    dropzone.addEventListener('drop', (e) => {
-      handleFiles(e.dataTransfer.files);
-    });
-
-    fileInput.addEventListener('change', (e) => {
-      handleFiles(e.target.files);
-      fileInput.value = '';
-    });
-
-    function handleFiles(selectedFiles) {
-      const arr = Array.from(selectedFiles);
-      if (arr.length === 0) return;
-
-      arr.forEach(file => {
-        const item = {
-          id: Math.random().toString(36).substring(2, 9),
-          file: file,
-          name: file.name,
-          size: file.size,
-          status: 'pending',
-          progress: 0,
-          convertedBlob: null,
-          convertedName: null,
-          audioUrl: URL.createObjectURL(file)
-        };
-        state.files.push(item);
-      });
-
-      updateUI();
-      showToast(`${arr.length} arquivo(s) adicionado(s).`, 'check-circle');
     }
 
-    function updateUI() {
-      if (state.files.length > 0) {
-        filesSection.classList.remove('hidden');
-      } else {
-        filesSection.classList.add('hidden');
-        overallProgressContainer.classList.add('hidden');
+    for (const [key, entry] of generatedBlocks.entries()) {
+      if (key < minIdx - 4 || key > maxIdx + 8) {
+        blockGroup.remove(entry.mesh);
+        generatedBlocks.delete(key);
       }
+    }
+  }
 
-      fileCount.textContent = state.files.length;
-      const totalBytes = state.files.reduce((acc, curr) => acc + curr.size, 0);
-      totalSizeText.textContent = `Tamanho total: ${(totalBytes / (1024 * 1024)).toFixed(2)} MB`;
+  function createAvatarMesh(primaryColor, accentColor) {
+    const root = new THREE.Group();
+    const bodyGroup = new THREE.Group();
+    root.add(bodyGroup);
 
-      fileList.innerHTML = '';
-      state.files.forEach(item => {
-        fileList.appendChild(createAudioCard(item));
-      });
+    const torsoMat = new THREE.MeshStandardMaterial({ color: primaryColor, roughness: 0.35, metalness: 0.25 });
+    const headMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25 });
+    const visorMat = new THREE.MeshStandardMaterial({ color: accentColor, emissive: accentColor, emissiveIntensity: 0.55 });
+    const limbMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 });
 
-      const hasConverted = state.files.some(f => f.status === 'done');
-      downloadZipBtn.disabled = !hasConverted;
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(PLAYER_W * 0.92, PLAYER_H * 0.52, PLAYER_D * 0.72), torsoMat);
+    torso.position.y = PLAYER_H * 0.52;
+    torso.castShadow = true;
+    bodyGroup.add(torso);
 
-      lucide.createIcons();
+    const head = new THREE.Mesh(new THREE.BoxGeometry(PLAYER_W * 0.74, PLAYER_H * 0.36, PLAYER_D * 0.74), headMat);
+    head.position.y = PLAYER_H * 0.96;
+    head.castShadow = true;
+    bodyGroup.add(head);
+
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(PLAYER_W * 0.52, PLAYER_H * 0.12, PLAYER_D * 0.14), visorMat);
+    visor.position.set(0, PLAYER_H * 0.97, PLAYER_D * 0.36);
+    bodyGroup.add(visor);
+
+    const legGeo = new THREE.BoxGeometry(PLAYER_W * 0.32, PLAYER_H * 0.28, PLAYER_D * 0.36);
+    const leftLeg = new THREE.Mesh(legGeo, limbMat);
+    leftLeg.position.set(-PLAYER_W * 0.22, PLAYER_H * 0.14, 0);
+    leftLeg.castShadow = true;
+    bodyGroup.add(leftLeg);
+
+    const rightLeg = new THREE.Mesh(legGeo, limbMat);
+    rightLeg.position.set(PLAYER_W * 0.22, PLAYER_H * 0.14, 0);
+    rightLeg.castShadow = true;
+    bodyGroup.add(rightLeg);
+
+    const armGeo = new THREE.BoxGeometry(PLAYER_W * 0.24, PLAYER_H * 0.36, PLAYER_D * 0.26);
+    const leftArm = new THREE.Mesh(armGeo, torsoMat);
+    leftArm.position.set(-PLAYER_W * 0.6, PLAYER_H * 0.56, 0);
+    bodyGroup.add(leftArm);
+
+    const rightArm = new THREE.Mesh(armGeo, torsoMat);
+    rightArm.position.set(PLAYER_W * 0.6, PLAYER_H * 0.56, 0);
+    bodyGroup.add(rightArm);
+
+    return { root, bodyGroup, leftLeg, rightLeg, leftArm, rightArm };
+  }
+
+  const avatars = {
+    teuzin: createAvatarMesh(0x38bdf8, 0x0284c7),
+    niella: createAvatarMesh(0xf472b6, 0xdb2777)
+  };
+  avatars.teuzin.root.visible = false;
+  avatars.niella.root.visible = false;
+  scene.add(avatars.teuzin.root);
+  scene.add(avatars.niella.root);
+
+  const teuzinFaseEl = document.getElementById("teuzinFase");
+  const niellaFaseEl = document.getElementById("niellaFase");
+  const whoBadge = document.getElementById("whoBadge");
+  const swapBtn = document.getElementById("swapBtn");
+  const pickOverlay = document.getElementById("pickOverlay");
+  const pickTeuzin = document.getElementById("pickTeuzin");
+  const pickNiella = document.getElementById("pickNiella");
+  const tagTeuzin = document.getElementById("tagTeuzin");
+  const tagNiella = document.getElementById("tagNiella");
+  const connDot = document.getElementById("connDot");
+
+  function refreshUI() {
+    teuzinFaseEl.textContent = `Fase ${players.teuzin.phase || 1}`;
+    niellaFaseEl.textContent = `Fase ${players.niella.phase || 1}`;
+
+    if (myPlayer) {
+      whoBadge.textContent = myPlayer === "teuzin" ? "Teuzin" : "Niella";
+      whoBadge.style.color = myPlayer === "teuzin" ? "#38bdf8" : "#f472b6";
+      pickOverlay.classList.add("hidden");
+    } else {
+      whoBadge.textContent = "Escolher";
+      whoBadge.style.color = "#e2e8f0";
+      pickOverlay.classList.remove("hidden");
     }
 
-    function createAudioCard(item) {
-      const card = document.createElement('div');
-      card.className = 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-4 flex flex-col gap-3 transition-all';
-      
-      const isDone = item.status === 'done';
-      const isConverting = item.status === 'converting';
+    const tBusy = players.teuzin.active && players.teuzin.uid !== clientId;
+    pickTeuzin.disabled = tBusy;
+    pickTeuzin.classList.toggle("busy", tBusy);
+    tagTeuzin.textContent = myPlayer === "teuzin" ? "VOCÊ" : (tBusy ? "EM JOGO" : "LIVRE");
 
-      card.innerHTML = `
-        <div class="flex items-center justify-between gap-3">
-          <div class="flex items-center gap-3 overflow-hidden">
-            <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center shrink-0 text-slate-600 dark:text-slate-300">
-              <i data-lucide="${isDone ? 'check-circle-2' : 'music'}" class="${isDone ? 'text-brand-500' : ''} w-5 h-5"></i>
-            </div>
-            <div class="overflow-hidden">
-              <h4 class="text-sm font-semibold truncate" title="${item.name}">${item.name}</h4>
-              <p class="text-xs text-slate-500 dark:text-slate-400">
-                ${(item.size / (1024 * 1024)).toFixed(2)} MB • 
-                <span class="capitalize font-medium ${isDone ? 'text-brand-500' : item.status === 'error' ? 'text-red-500' : ''}">
-                  ${item.status === 'pending' ? 'Pendente' : isConverting ? 'Convertendo...' : isDone ? 'Concluído' : 'Erro'}
-                </span>
-              </p>
-            </div>
-          </div>
+    const nBusy = players.niella.active && players.niella.uid !== clientId;
+    pickNiella.disabled = nBusy;
+    pickNiella.classList.toggle("busy", nBusy);
+    tagNiella.textContent = myPlayer === "niella" ? "VOCÊ" : (nBusy ? "EM JOGO" : "LIVRE");
+  }
 
-          <div class="flex items-center gap-2">
-            ${isDone ? `
-              <button onclick="downloadSingle('${item.id}')" class="p-2 rounded-xl bg-brand-50 dark:bg-brand-900/30 text-brand-600 dark:text-brand-400 hover:bg-brand-100 dark:hover:bg-brand-900/50 transition-colors" title="Baixar Áudio Convertido">
-                <i data-lucide="download" class="w-4 h-4"></i>
-              </button>
-            ` : `
-              <button onclick="convertSingle('${item.id}')" ${isConverting ? 'disabled' : ''} class="p-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors disabled:opacity-50" title="Converter Este Arquivo">
-                <i data-lucide="play" class="w-4 h-4"></i>
-              </button>
-            `}
-            <button onclick="removeFile('${item.id}')" ${isConverting ? 'disabled' : ''} class="p-2 rounded-xl hover:bg-red-50 dark:hover:bg-red-950/40 text-slate-400 hover:text-red-500 transition-colors disabled:opacity-50" title="Remover">
-              <i data-lucide="x" class="w-4 h-4"></i>
-            </button>
-          </div>
-        </div>
+  function resetToStart(slot) {
+    const p = players[slot];
+    const startBlock = getBlockAt(0);
+    const ox = slot === "teuzin" ? -1.1 : 1.1;
+    p.x = startBlock.x + ox;
+    p.z = startBlock.z;
+    p.y = startBlock.y + startBlock.h * 0.5;
+    p.vx = 0;
+    p.vy = 0;
+    p.vz = 0;
+    p.tx = p.x;
+    p.ty = p.y;
+    p.tz = p.z;
+    p.onGround = true;
+    p.phase = 1;
+    p.maxStep = 0;
+  }
 
-        <div class="pt-1">
-          <audio controls src="${isDone ? URL.createObjectURL(item.convertedBlob) : item.audioUrl}" class="w-full h-8 rounded-lg outline-none"></audio>
-        </div>
-
-        ${isConverting ? `
-          <div class="w-full bg-slate-100 dark:bg-slate-700 rounded-full h-1.5 overflow-hidden">
-            <div class="bg-brand-500 h-1.5 rounded-full transition-all duration-150" style="width: ${item.progress}%"></div>
-          </div>
-        ` : ''}
-      `;
-
-      return card;
-    }
-
-    window.removeFile = function(id) {
-      state.files = state.files.filter(f => f.id !== id);
-      updateUI();
-    };
-
-    clearBtn.addEventListener('click', () => {
-      state.files = [];
-      updateUI();
-      showToast('Fila de arquivos limpa.', 'trash-2');
-    });
-
-    window.convertSingle = async function(id) {
-      const item = state.files.find(f => f.id === id);
-      if (!item) return;
-
-      item.status = 'converting';
-      item.progress = 10;
-      updateUI();
-
-      try {
-        const format = globalFormat.value;
-        const sampleRate = globalSampleRate.value;
-        const bitrate = parseInt(globalBitrate.value, 10);
-
-        const result = await processFile(item.file, format, sampleRate, bitrate, (p) => {
-          item.progress = p;
-          updateUI();
-        });
-
-        const baseName = item.name.substring(0, item.name.lastIndexOf('.')) || item.name;
-        item.convertedName = `${baseName}.${format}`;
-        item.convertedBlob = result.blob;
-        item.status = 'done';
-        item.progress = 100;
-        showToast(`Convertido: ${item.convertedName}`, 'check-circle');
-      } catch (err) {
-        console.error(err);
-        item.status = 'error';
-        showToast(`Erro ao converter ${item.name}`, 'alert-circle');
-      }
-
-      updateUI();
-    };
-
-    convertAllBtn.addEventListener('click', async () => {
-      const pending = state.files.filter(f => f.status !== 'done');
-      if (pending.length === 0) {
-        showToast('Nenhum arquivo pendente para converter.', 'info');
+  async function selectPlayer(slot) {
+    const slotRef = ref(db, `${ROOT_PATH}/players/${slot}`);
+    const now = Date.now();
+    const res = await runTransaction(slotRef, (curr) => {
+      if (curr && curr.active && curr.uid !== clientId && curr.ts && (now - curr.ts < 20000)) {
         return;
       }
-
-      overallProgressContainer.classList.remove('hidden');
-      let completed = 0;
-
-      for (let i = 0; i < pending.length; i++) {
-        const item = pending[i];
-        overallStatusText.textContent = `Convertendo (${i + 1}/${pending.length}): ${item.name}`;
-        await window.convertSingle(item.id);
-        completed++;
-        const percent = Math.round((completed / pending.length) * 100);
-        overallProgressBar.style.width = `${percent}%`;
-        overallPercentText.textContent = `${percent}%`;
-      }
-
-      overallStatusText.textContent = 'Conversão concluída!';
-      showToast('Todos os arquivos foram processados!', 'check-circle');
+      const ox = slot === "teuzin" ? -1.1 : 1.1;
+      return {
+        active: true,
+        uid: clientId,
+        x: ox,
+        y: 0.35,
+        z: 0,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        facing: 1,
+        phase: 1,
+        animTime: 0,
+        ts: now
+      };
     });
 
-    window.downloadSingle = function(id) {
-      const item = state.files.find(f => f.id === id);
-      if (!item || !item.convertedBlob) return;
-
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(item.convertedBlob);
-      a.download = item.convertedName;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-    };
-
-    downloadZipBtn.addEventListener('click', async () => {
-      const convertedFiles = state.files.filter(f => f.status === 'done' && f.convertedBlob);
-      if (convertedFiles.length === 0) return;
-
-      const zip = new JSZip();
-      convertedFiles.forEach(f => {
-        zip.file(f.convertedName, f.convertedBlob);
-      });
-
-      showToast('Gerando pacote ZIP...', 'archive');
-      const zipContent = await zip.generateAsync({ type: 'blob' });
-      
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(zipContent);
-      a.download = 'audios_convertidos.zip';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-
-      showToast('Download do ZIP iniciado!', 'check-circle');
-    });
-
-    async function processFile(file, format, sampleRateSetting, bitrate, onProgress) {
-      onProgress(20);
-      const arrayBuffer = await file.arrayBuffer();
-      let audioBuffer;
-
-      const ext = file.name.substring(file.name.lastIndexOf('.')).toLowerCase();
-
-      if (ext === '.aud') {
-        audioBuffer = parseAudFile(arrayBuffer);
-      } else {
-        try {
-          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-          const ctx = new AudioContextClass();
-          audioBuffer = await ctx.decodeAudioData(arrayBuffer.slice(0));
-          await ctx.close();
-        } catch (e) {
-          audioBuffer = parseAudFile(arrayBuffer);
-        }
+    if (res.committed) {
+      if (myPlayer && myPlayer !== slot) {
+        await releasePlayer(myPlayer);
       }
+      myPlayer = slot;
+      resetToStart(slot);
+      onDisconnect(slotRef).update({ active: false, uid: null });
+      refreshUI();
+      sendStateNow(true);
+    }
+  }
 
-      onProgress(50);
-
-      let targetBuffer = audioBuffer;
-      if (sampleRateSetting !== 'keep') {
-        const targetRate = parseInt(sampleRateSetting, 10);
-        if (targetRate !== audioBuffer.sampleRate) {
-          targetBuffer = await resampleBuffer(audioBuffer, targetRate);
-        }
+  async function releasePlayer(slot) {
+    if (!slot) return;
+    try {
+      const sRef = ref(db, `${ROOT_PATH}/players/${slot}`);
+      const snap = await get(sRef);
+      if (snap.exists() && snap.val().uid === clientId) {
+        await update(sRef, { active: false, uid: null });
       }
+    } catch (_) {}
+  }
 
-      onProgress(75);
+  pickTeuzin.addEventListener("click", () => selectPlayer("teuzin"));
+  pickNiella.addEventListener("click", () => selectPlayer("niella"));
+  swapBtn.addEventListener("click", async () => {
+    if (myPlayer) {
+      const prev = myPlayer;
+      myPlayer = null;
+      await releasePlayer(prev);
+    }
+    refreshUI();
+  });
 
-      let blob;
-      if (format === 'wav') {
-        blob = encodeWav(targetBuffer);
-      } else if (format === 'mp3') {
-        blob = encodeMp3(targetBuffer, bitrate);
-      } else {
-        blob = await encodeOgg(targetBuffer);
-      }
+  let lastSig = "";
+  let syncing = false;
+  let pendingSync = false;
 
-      onProgress(95);
-      return { blob };
+  function sendStateNow(force = false) {
+    if (!myPlayer) return;
+    const p = players[myPlayer];
+    const rx = Math.round(p.x * 1000) / 1000;
+    const ry = Math.round(p.y * 1000) / 1000;
+    const rz = Math.round(p.z * 1000) / 1000;
+    const rvx = Math.round(p.vx * 100) / 100;
+    const rvy = Math.round(p.vy * 100) / 100;
+    const rvz = Math.round(p.vz * 100) / 100;
+    const rf = Math.round(p.facing * 1000) / 1000;
+    const ra = Math.round(p.animTime * 1000) / 1000;
+
+    const sig = `${rx}|${ry}|${rz}|${rvx}|${rvy}|${rvz}|${rf}|${ra}|${p.phase}`;
+    if (!force && sig === lastSig) return;
+    lastSig = sig;
+
+    if (syncing) {
+      pendingSync = true;
+      return;
     }
 
-    function parseAudFile(arrayBuffer) {
-      const bytes = new Uint8Array(arrayBuffer);
-      let sampleRate = 22050;
-      let channels = 1;
-      let bitsPerSample = 16;
-      let dataOffset = 0;
-
-      if (bytes.length > 12 && bytes[0] === 0x41 && bytes[1] === 0x55 && bytes[2] === 0x44) {
-        dataOffset = 12;
-        sampleRate = bytes[3] | (bytes[4] << 8);
-        channels = bytes[5] || 1;
-        bitsPerSample = bytes[6] || 16;
-      } else if (bytes.length > 44 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46) {
-        const view = new DataView(arrayBuffer);
-        channels = view.getUint16(22, true);
-        sampleRate = view.getUint32(24, true);
-        bitsPerSample = view.getUint16(34, true);
-        dataOffset = 44;
+    syncing = true;
+    update(ref(db, `${ROOT_PATH}/players/${myPlayer}`), {
+      active: true,
+      uid: clientId,
+      x: rx,
+      y: ry,
+      z: rz,
+      vx: rvx,
+      vy: rvy,
+      vz: rvz,
+      facing: rf,
+      phase: p.phase,
+      animTime: ra,
+      ts: Date.now()
+    }).finally(() => {
+      syncing = false;
+      if (pendingSync) {
+        pendingSync = false;
+        sendStateNow(false);
       }
+    });
+  }
 
-      const pcmLength = Math.floor((bytes.length - dataOffset) / (bitsPerSample / 8));
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      const ctx = new AudioContextClass({ sampleRate: sampleRate });
-      const buffer = ctx.createBuffer(channels, pcmLength / channels, sampleRate);
+  setInterval(() => {
+    if (myPlayer) {
+      sendStateNow(true);
+    }
+  }, 1);
 
-      if (bitsPerSample === 8) {
-        for (let c = 0; c < channels; c++) {
-          const channelData = buffer.getChannelData(c);
-          let idx = dataOffset + c;
-          for (let i = 0; i < channelData.length; i++) {
-            channelData[i] = ((bytes[idx] || 128) - 128) / 128.0;
-            idx += channels;
+  function bindRealtime() {
+    onValue(ref(db, ".info/connected"), (snap) => {
+      connDot.classList.toggle("off", snap.val() !== true);
+    });
+
+    onValue(ref(db, `${ROOT_PATH}/seed`), (snap) => {
+      if (typeof snap.val() === "number" && snap.val() !== worldSeed) {
+        worldSeed = snap.val();
+        for (const [, entry] of generatedBlocks.entries()) {
+          blockGroup.remove(entry.mesh);
+        }
+        generatedBlocks.clear();
+      }
+    });
+
+    onValue(ref(db, `${ROOT_PATH}/players`), (snap) => {
+      const data = snap.val() || {};
+      const now = Date.now();
+
+      ["teuzin", "niella"].forEach((slot) => {
+        const rem = data[slot];
+        const loc = players[slot];
+
+        if (!rem || (!rem.active && rem.uid !== clientId)) {
+          loc.active = false;
+          loc.uid = null;
+          avatars[slot].root.visible = false;
+          return;
+        }
+
+        const expired = rem.ts && (now - rem.ts > 20000) && rem.uid !== clientId;
+        loc.active = !expired;
+        loc.uid = loc.active ? rem.uid : null;
+        avatars[slot].root.visible = loc.active;
+
+        if (slot !== myPlayer && loc.active) {
+          loc.tx = typeof rem.x === "number" ? rem.x : loc.x;
+          loc.ty = typeof rem.y === "number" ? rem.y : loc.y;
+          loc.tz = typeof rem.z === "number" ? rem.z : loc.z;
+          loc.tvx = rem.vx || 0;
+          loc.tvy = rem.vy || 0;
+          loc.tvz = rem.vz || 0;
+          if (typeof rem.facing === "number") loc.facing = rem.facing;
+          if (typeof rem.phase === "number") loc.phase = rem.phase;
+          if (typeof rem.animTime === "number") loc.animTime = rem.animTime;
+
+          if (Math.hypot(loc.tx - loc.x, loc.ty - loc.y, loc.tz - loc.z) > 8) {
+            loc.x = loc.tx;
+            loc.y = loc.ty;
+            loc.z = loc.tz;
           }
         }
-      } else {
-        const view = new DataView(arrayBuffer, dataOffset);
-        for (let c = 0; c < channels; c++) {
-          const channelData = buffer.getChannelData(c);
-          let idx = c * 2;
-          for (let i = 0; i < channelData.length; i++) {
-            if (idx + 1 < view.byteLength) {
-              const val = view.getInt16(idx, true);
-              channelData[i] = val / 32768.0;
-            } else {
-              channelData[i] = 0;
+      });
+
+      refreshUI();
+    });
+  }
+
+  const joyZone = document.getElementById("joyZone");
+  const joyStick = document.getElementById("joyStick");
+  const jumpBtn = document.getElementById("jumpBtn");
+
+  const ctrl = {
+    ix: 0,
+    iz: 0,
+    jumpHeld: false,
+    jumpBuf: 0
+  };
+
+  let joyPointer = null;
+  function updateJoy(cx, cy) {
+    const r = joyZone.getBoundingClientRect();
+    const ox = r.left + r.width * 0.5;
+    const oy = r.top + r.height * 0.5;
+    const maxR = r.width * 0.34;
+    let dx = cx - ox;
+    let dy = cy - oy;
+    const len = Math.hypot(dx, dy);
+    if (len > maxR) {
+      dx = (dx / len) * maxR;
+      dy = (dy / len) * maxR;
+    }
+    joyStick.style.transform = `translate3d(${dx}px, ${dy}px, 0px)`;
+    const nx = dx / maxR;
+    const ny = dy / maxR;
+    ctrl.ix = Math.abs(nx) < 0.12 ? 0 : nx;
+    ctrl.iz = Math.abs(ny) < 0.12 ? 0 : ny;
+  }
+
+  function clearJoy() {
+    joyPointer = null;
+    ctrl.ix = 0;
+    ctrl.iz = 0;
+    joyStick.style.transform = "translate3d(0px, 0px, 0px)";
+  }
+
+  joyZone.addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    if (joyPointer !== null) return;
+    const t = e.changedTouches[0];
+    joyPointer = t.identifier;
+    updateJoy(t.clientX, t.clientY);
+  }, { passive: false });
+
+  joyZone.addEventListener("touchmove", (e) => {
+    e.preventDefault();
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const t = e.changedTouches[i];
+      if (t.identifier === joyPointer) {
+        updateJoy(t.clientX, t.clientY);
+        break;
+      }
+    }
+  }, { passive: false });
+
+  joyZone.addEventListener("touchend", (e) => {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === joyPointer) {
+        clearJoy();
+        break;
+      }
+    }
+  });
+  joyZone.addEventListener("touchcancel", clearJoy);
+
+  let mouseJoy = false;
+  joyZone.addEventListener("mousedown", (e) => {
+    mouseJoy = true;
+    updateJoy(e.clientX, e.clientY);
+  });
+  window.addEventListener("mousemove", (e) => {
+    if (mouseJoy) updateJoy(e.clientX, e.clientY);
+  });
+  window.addEventListener("mouseup", () => {
+    if (mouseJoy) {
+      mouseJoy = false;
+      clearJoy();
+    }
+  });
+
+  function pressJump() {
+    ctrl.jumpHeld = true;
+    ctrl.jumpBuf = 0.14;
+    jumpBtn.classList.add("pressed");
+  }
+
+  function releaseJump() {
+    ctrl.jumpHeld = false;
+    jumpBtn.classList.remove("pressed");
+  }
+
+  jumpBtn.addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    pressJump();
+  }, { passive: false });
+  jumpBtn.addEventListener("touchend", (e) => {
+    e.preventDefault();
+    releaseJump();
+  }, { passive: false });
+  jumpBtn.addEventListener("touchcancel", releaseJump);
+  jumpBtn.addEventListener("mousedown", pressJump);
+  jumpBtn.addEventListener("mouseup", releaseJump);
+
+  const keyDowns = {};
+  function syncKeys() {
+    const l = keyDowns["ArrowLeft"] || keyDowns["KeyA"] ? -1 : 0;
+    const r = keyDowns["ArrowRight"] || keyDowns["KeyD"] ? 1 : 0;
+    const u = keyDowns["ArrowUp"] || keyDowns["KeyW"] ? -1 : 0;
+    const d = keyDowns["ArrowDown"] || keyDowns["KeyS"] ? 1 : 0;
+    ctrl.ix = l + r;
+    ctrl.iz = u + d;
+  }
+
+  window.addEventListener("keydown", (e) => {
+    keyDowns[e.code] = true;
+    syncKeys();
+    if (e.code === "Space") pressJump();
+  });
+  window.addEventListener("keyup", (e) => {
+    keyDowns[e.code] = false;
+    syncKeys();
+    if (e.code === "Space") releaseJump();
+  });
+
+  function stepSimulation(dt) {
+    if (ctrl.jumpBuf > 0) {
+      ctrl.jumpBuf = Math.max(0, ctrl.jumpBuf - dt);
+    }
+
+    if (myPlayer) {
+      const p = players[myPlayer];
+      const prevY = p.y;
+
+      p.vx = ctrl.ix * MOVE_SPEED;
+      p.vz = ctrl.iz * MOVE_SPEED;
+
+      if (Math.hypot(p.vx, p.vz) > 0.25) {
+        p.facing = Math.atan2(p.vx, p.vz);
+      }
+
+      if (ctrl.jumpBuf > 0 && p.onGround) {
+        p.vy = JUMP_VEL;
+        p.onGround = false;
+        ctrl.jumpBuf = 0;
+        p.squashY = 1.24;
+      }
+
+      if (!ctrl.jumpHeld && p.vy > 4.5) {
+        p.vy -= GRAVITY * 1.35 * dt;
+      }
+
+      p.vy -= GRAVITY * dt;
+      if (p.vy < -24) p.vy = -24;
+
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.z += p.vz * dt;
+
+      p.x = Math.max(-13, Math.min(13, p.x));
+      p.z = Math.max(-10, Math.min(10, p.z));
+
+      const approxIdx = Math.max(0, Math.round(p.y / STEP_Y));
+      ensureBlocksAround(approxIdx);
+
+      const wasGround = p.onGround;
+      p.onGround = false;
+
+      if (p.vy <= 0) {
+        for (let i = Math.max(0, approxIdx - 2); i <= approxIdx + 2; i++) {
+          const b = getBlockAt(i);
+          const topY = b.y + b.h * 0.5;
+          const halfW = b.w * 0.5 + PLAYER_W * 0.42;
+          const halfD = b.d * 0.5 + PLAYER_D * 0.42;
+
+          if (Math.abs(p.x - b.x) <= halfW && Math.abs(p.z - b.z) <= halfD) {
+            if (prevY >= topY - 0.22 && p.y <= topY) {
+              p.y = topY;
+              p.vy = 0;
+              p.onGround = true;
+              if (!wasGround) p.squashY = 0.78;
+
+              if (i > p.maxStep) {
+                p.maxStep = i;
+                const nextPhase = Math.floor(i / 5) + 1;
+                if (nextPhase !== p.phase) {
+                  p.phase = nextPhase;
+                  refreshUI();
+                }
+              }
+              break;
             }
-            idx += channels * 2;
           }
         }
       }
 
-      ctx.close();
-      return buffer;
-    }
+      const floorLimit = (p.maxStep * STEP_Y) - 11;
+      if (p.y < floorLimit) {
+        const safeIdx = p.maxStep;
+        const sb = getBlockAt(safeIdx);
+        p.x = sb.x;
+        p.z = sb.z;
+        p.y = sb.y + sb.h * 0.5 + 0.05;
+        p.vx = 0;
+        p.vy = 0;
+        p.vz = 0;
+        p.onGround = true;
+      }
 
-    async function resampleBuffer(audioBuffer, targetRate) {
-      const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-      const offlineCtx = new OfflineCtx(
-        audioBuffer.numberOfChannels,
-        audioBuffer.duration * targetRate,
-        targetRate
-      );
-      const source = offlineCtx.createBufferSource();
-      source.buffer = audioBuffer;
-      source.connect(offlineCtx.destination);
-      source.start(0);
-      return await offlineCtx.startRendering();
-    }
-
-    function encodeWav(buffer) {
-      const numChannels = buffer.numberOfChannels;
-      const sampleRate = buffer.sampleRate;
-      const format = 1;
-      const bitDepth = 16;
-      
-      let samples;
-      if (numChannels === 2) {
-        samples = interleave(buffer.getChannelData(0), buffer.getChannelData(1));
+      const speedHoriz = Math.hypot(p.vx, p.vz);
+      if (p.onGround && speedHoriz > 0.2) {
+        p.animTime += dt * (speedHoriz * 1.65);
+      } else if (!p.onGround) {
+        p.animTime += dt * 2.0;
       } else {
-        samples = buffer.getChannelData(0);
+        p.animTime += dt * 1.4;
       }
 
-      const bytesPerSample = bitDepth / 8;
-      const blockAlign = numChannels * bytesPerSample;
-      const arrayBuf = new ArrayBuffer(44 + samples.length * bytesPerSample);
-      const view = new DataView(arrayBuf);
-
-      writeString(view, 0, 'RIFF');
-      view.setUint32(4, 36 + samples.length * bytesPerSample, true);
-      writeString(view, 8, 'WAVE');
-      writeString(view, 12, 'fmt ');
-      view.setUint32(16, 16, true);
-      view.setUint16(20, format, true);
-      view.setUint16(22, numChannels, true);
-      view.setUint32(24, sampleRate, true);
-      view.setUint32(28, sampleRate * blockAlign, true);
-      view.setUint16(32, blockAlign, true);
-      view.setUint16(34, bitDepth, true);
-      writeString(view, 36, 'data');
-      view.setUint32(40, samples.length * bytesPerSample, true);
-
-      let offset = 44;
-      for (let i = 0; i < samples.length; i++, offset += 2) {
-        const s = Math.max(-1, Math.min(1, samples[i]));
-        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
-      }
-
-      return new Blob([arrayBuf], { type: 'audio/wav' });
+      p.squashY += (1 - p.squashY) * Math.min(1, dt * 14);
+      sendStateNow(false);
     }
 
-    function interleave(inputL, inputR) {
-      const length = inputL.length + inputR.length;
-      const result = new Float32Array(length);
-      let index = 0;
-      let inputIndex = 0;
-      while (index < length) {
-        result[index++] = inputL[inputIndex];
-        result[index++] = inputR[inputIndex];
-        inputIndex++;
+    ["teuzin", "niella"].forEach((slot) => {
+      if (slot === myPlayer) return;
+      const op = players[slot];
+      if (!op.active) return;
+      const lerp = 1 - Math.exp(-32 * dt);
+      op.x += (op.tx - op.x) * lerp;
+      op.y += (op.ty - op.y) * lerp;
+      op.z += (op.tz - op.z) * lerp;
+      op.squashY += (1 - op.squashY) * Math.min(1, dt * 14);
+      ensureBlocksAround(Math.max(0, Math.round(op.y / STEP_Y)));
+    });
+  }
+
+  function animateAvatar(slot, dt) {
+    const p = players[slot];
+    const av = avatars[slot];
+    if (!p.active) {
+      av.root.visible = false;
+      return;
+    }
+    av.root.visible = true;
+    av.root.position.set(p.x, p.y, p.z);
+    av.root.rotation.y = p.facing;
+
+    const sx = 1 / Math.sqrt(Math.max(0.5, p.squashY));
+    av.bodyGroup.scale.set(sx, p.squashY, sx);
+
+    const speed = myPlayer === slot ? Math.hypot(p.vx, p.vz) : Math.hypot(p.tvx, p.tvz);
+    const swing = speed > 0.25 ? Math.sin(p.animTime) * 0.72 : Math.sin(p.animTime) * 0.06;
+
+    av.leftLeg.rotation.x = swing;
+    av.rightLeg.rotation.x = -swing;
+    av.leftArm.rotation.x = -swing * 0.85;
+    av.rightArm.rotation.x = swing * 0.85;
+  }
+
+  const camPos = new THREE.Vector3(0, 5.5, 13.5);
+  const camLook = new THREE.Vector3(0, 2.2, 0);
+
+  function updateCameraAndLights(dt) {
+    let targetX = 0;
+    let targetY = 2.2;
+    let targetZ = 0;
+
+    if (myPlayer) {
+      const me = players[myPlayer];
+      const other = players[myPlayer === "teuzin" ? "niella" : "teuzin"];
+      if (other.active && Math.hypot(me.x - other.x, me.y - other.y, me.z - other.z) < 12) {
+        targetX = (me.x + other.x) * 0.5;
+        targetY = (me.y + other.y) * 0.5 + 1.2;
+        targetZ = (me.z + other.z) * 0.5;
+      } else {
+        targetX = me.x * 0.7;
+        targetY = me.y + 1.4;
+        targetZ = me.z * 0.5;
       }
-      return result;
+    } else if (players.teuzin.active || players.niella.active) {
+      const refP = players.teuzin.active ? players.teuzin : players.niella;
+      targetX = refP.x * 0.7;
+      targetY = refP.y + 1.4;
+      targetZ = refP.z * 0.5;
     }
 
-    function writeString(view, offset, string) {
-      for (let i = 0; i < string.length; i++) {
-        view.setUint8(offset + i, string.charCodeAt(i));
-      }
-    }
+    const desiredPosX = targetX * 0.65;
+    const desiredPosY = targetY + 3.6;
+    const desiredPosZ = targetZ + 13.8;
 
-    function encodeMp3(audioBuffer, bitrate = 128) {
-      const channels = audioBuffer.numberOfChannels;
-      const sampleRate = audioBuffer.sampleRate;
-      
-      if (typeof lamejs === 'undefined') {
-        return encodeWav(audioBuffer);
-      }
+    const k = 1 - Math.exp(-9 * dt);
+    camPos.x += (desiredPosX - camPos.x) * k;
+    camPos.y += (desiredPosY - camPos.y) * k;
+    camPos.z += (desiredPosZ - camPos.z) * k;
 
-      const mp3encoder = new lamejs.Mp3Encoder(channels, sampleRate, bitrate);
-      const mp3Data = [];
+    camLook.x += (targetX - camLook.x) * k;
+    camLook.y += (targetY - camLook.y) * k;
+    camLook.z += (targetZ - camLook.z) * k;
 
-      const samplesL = floatToInt16(audioBuffer.getChannelData(0));
-      const samplesR = channels > 1 ? floatToInt16(audioBuffer.getChannelData(1)) : null;
+    camera.position.copy(camPos);
+    camera.lookAt(camLook);
 
-      const sampleBlockSize = 1152;
-      for (let i = 0; i < samplesL.length; i += sampleBlockSize) {
-        const leftChunk = samplesL.subarray(i, i + sampleBlockSize);
-        let mp3buf;
-        if (channels === 2) {
-          const rightChunk = samplesR.subarray(i, i + sampleBlockSize);
-          mp3buf = mp3encoder.encodeBuffer(leftChunk, rightChunk);
-        } else {
-          mp3buf = mp3encoder.encodeBuffer(leftChunk);
-        }
-        if (mp3buf.length > 0) {
-          mp3Data.push(mp3buf);
-        }
-      }
+    dirLight.position.set(targetX + 10, targetY + 24, targetZ + 14);
+    dirLight.target.position.set(targetX, targetY, targetZ);
+    dirLight.target.updateMatrixWorld();
 
-      const endBuf = mp3encoder.flush();
-      if (endBuf.length > 0) {
-        mp3Data.push(endBuf);
-      }
+    rimLight.position.set(targetX, targetY + 4, targetZ + 4);
+    gridHelper.position.y = Math.floor(targetY / 10) * 10 - 6;
+  }
 
-      return new Blob(mp3Data, { type: 'audio/mp3' });
-    }
+  window.addEventListener("resize", () => {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  });
 
-    function floatToInt16(float32Array) {
-      const int16Array = new Int16Array(float32Array.length);
-      for (let i = 0; i < float32Array.length; i++) {
-        const s = Math.max(-1, Math.min(1, float32Array[i]));
-        int16Array[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
-      }
-      return int16Array;
-    }
+  ensureBlocksAround(0);
+  bindRealtime();
+  refreshUI();
 
-    async function encodeOgg(audioBuffer) {
-      return new Promise((resolve) => {
-        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        const ctx = new AudioContextClass();
-        const src = ctx.createBufferSource();
-        src.buffer = audioBuffer;
+  let prevTime = performance.now();
+  function renderLoop(now) {
+    const dt = Math.min((now - prevTime) / 1000, 0.05);
+    prevTime = now;
 
-        const dest = ctx.createMediaStreamDestination();
-        src.connect(dest);
+    stepSimulation(dt);
+    animateAvatar("teuzin", dt);
+    animateAvatar("niella", dt);
+    updateCameraAndLights(dt);
 
-        let mimeType = 'audio/webm';
-        if (typeof MediaRecorder !== 'undefined') {
-          if (MediaRecorder.isTypeSupported('audio/ogg;codecs=opus')) {
-            mimeType = 'audio/ogg;codecs=opus';
-          } else if (MediaRecorder.isTypeSupported('audio/ogg')) {
-            mimeType = 'audio/ogg';
-          }
-        }
+    renderer.render(scene, camera);
+    requestAnimationFrame(renderLoop);
+  }
 
-        const recorder = new MediaRecorder(dest.stream, { mimeType });
-        const chunks = [];
-
-        recorder.ondataavailable = e => chunks.push(e.data);
-        recorder.onstop = () => {
-          ctx.close();
-          resolve(new Blob(chunks, { type: 'audio/ogg' }));
-        };
-
-        recorder.start();
-        src.start(0);
-
-        setTimeout(() => {
-          recorder.stop();
-        }, audioBuffer.duration * 1000 + 150);
-      });
-    }
-
-    function showToast(message, iconName = 'info') {
-      const toast = document.getElementById('toast');
-      const toastMsg = document.getElementById('toastMsg');
-      const toastIcon = document.getElementById('toastIcon');
-
-      toastMsg.textContent = message;
-      toastIcon.setAttribute('data-lucide', iconName);
-      lucide.createIcons();
-
-      toast.classList.remove('translate-y-20', 'opacity-0');
-      toast.classList.add('translate-y-0', 'opacity-100');
-
-      setTimeout(() => {
-        toast.classList.remove('translate-y-0', 'opacity-100');
-        toast.classList.add('translate-y-20', 'opacity-0');
-      }, 3000);
-    }
-  </script>
+  requestAnimationFrame(renderLoop);
+</script>
 </body>
 </html>
