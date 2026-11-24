@@ -2,194 +2,2250 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sky Hop - Made By: @085_Teuzinnn</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Sky hop</title>
 <style>
   * {
     box-sizing: border-box;
     margin: 0;
     padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: none;
   }
+
   html, body {
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background-color: #0f172a;
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #040711;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: #fff;
   }
-  #app-frame {
-    width: 100vw;
-    height: 100vh;
-    border: none;
-    display: block;
-    background-color: #ffffff;
-  }
-  #status-overlay {
+
+  #app {
     position: fixed;
     inset: 0;
+    width: 100dvw;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 1;
+  }
+
+  .hud-left {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+    z-index: 15;
+    pointer-events: none;
     display: flex;
     flex-direction: column;
+    gap: 8px;
+  }
+
+  .top-controls {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .top-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: linear-gradient(145deg, rgba(15, 23, 42, 0.9), rgba(9, 13, 26, 0.94));
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    color: #f8fafc;
+    font-size: 16px;
+    font-weight: 800;
+    display: flex;
     align-items: center;
     justify-content: center;
-    gap: 16px;
-    background-color: #0f172a;
-    color: #f8fafc;
-    z-index: 10;
-    transition: opacity 0.25s ease;
-    padding: 24px;
-    text-align: center;
+    cursor: pointer;
+    transition: transform 0.1s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+    position: relative;
   }
-  #status-overlay.hidden {
-    opacity: 0;
+
+  .top-btn svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2.1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
     pointer-events: none;
   }
-  .spinner {
-    width: 40px;
-    height: 40px;
-    border: 3px solid rgba(255, 255, 255, 0.15);
-    border-top-color: #38bdf8;
-    border-radius: 50%;
-    animation: spin 0.8s linear infinite;
+
+  .top-btn.voice-on {
+    color: #4ade80;
+    border-color: rgba(74, 222, 128, 0.48);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), 0 0 14px rgba(34, 197, 94, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   }
-  @keyframes spin {
-    to { transform: rotate(360deg); }
+
+  .top-btn.voice-speaking {
+    color: #86efac;
+    border-color: #22c55e;
+    box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.35), 0 0 18px rgba(34, 197, 94, 0.65);
   }
-  .status-text {
-    font-size: 0.95rem;
+
+  .top-btn.voice-muted {
+    color: #f87171;
+    border-color: rgba(248, 113, 113, 0.45);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), 0 0 12px rgba(239, 68, 68, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  .top-btn.voice-busy {
+    color: #fbbf24;
+    border-color: rgba(251, 191, 36, 0.45);
+  }
+
+  .top-btn:active {
+    transform: scale(0.92);
+  }
+
+  .scoreboard {
+    background: linear-gradient(145deg, rgba(15, 23, 42, 0.88), rgba(9, 13, 26, 0.92));
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: 14px;
+    padding: 10px 14px;
+    min-width: 172px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  .sb-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 7px;
+    margin-bottom: 7px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .sb-title {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    color: #94a3b8;
+  }
+
+  .sb-status {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    font-weight: 800;
     color: #cbd5e1;
   }
-  .error-box {
+
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 8px #22c55e;
+  }
+
+  .dot.off {
+    background: #ef4444;
+    box-shadow: 0 0 8px #ef4444;
+  }
+
+  .score-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 4px 0;
+  }
+
+  .player-id {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    font-weight: 800;
+  }
+
+  .player-pill {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .player-pill.teuzin {
+    background: #fb923c;
+    box-shadow: 0 0 8px rgba(251, 146, 60, 0.85);
+  }
+
+  .player-pill.niella {
+    background: #f472b6;
+    box-shadow: 0 0 8px rgba(244, 114, 182, 0.8);
+  }
+
+  .player-pill.talking {
+    background: #22c55e;
+    box-shadow: 0 0 12px #22c55e, 0 0 20px rgba(34, 197, 94, 0.85);
+    transform: scale(1.3);
+  }
+
+  .teuzin-txt, .niella-txt {
+    color: #f8fafc;
+  }
+
+  .block-badge {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+    letter-spacing: 0.3px;
+  }
+
+  .block-badge.teuzin {
+    background: rgba(251, 146, 60, 0.16);
+    color: #fb923c;
+    border: 1px solid rgba(251, 146, 60, 0.35);
+  }
+
+  .block-badge.niella {
+    background: rgba(244, 114, 182, 0.16);
+    color: #f472b6;
+    border: 1px solid rgba(244, 114, 182, 0.32);
+  }
+
+  .pick-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: radial-gradient(circle at 50% 25%, rgba(124, 45, 18, 0.45), rgba(6, 9, 19, 0.92));
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
+
+  .pick-overlay.hidden {
     display: none;
+  }
+
+  .pick-box {
+    background: rgba(12, 18, 34, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 20px;
+    padding: 16px;
+    width: 100%;
+    max-width: 340px;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+  }
+
+  .pick-title {
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+    background: linear-gradient(90deg, #fb923c, #f472b6);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .pick-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .pick-btn {
+    border: 2px solid rgba(255, 255, 255, 0.14);
+    background: rgba(30, 41, 59, 0.85);
+    border-radius: 16px;
+    padding: 14px 8px;
+    color: #fff;
+    cursor: pointer;
+    display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 12px;
-    max-width: 420px;
+    gap: 5px;
+    transition: transform 0.1s;
   }
-  .error-box.visible {
+
+  .pick-btn:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+
+  .pick-btn.teuzin {
+    border-color: rgba(251, 146, 60, 0.72);
+  }
+
+  .pick-btn.niella {
+    border-color: rgba(244, 114, 182, 0.65);
+  }
+
+  .pick-btn.busy {
+    opacity: 0.48;
+  }
+
+  .pick-name {
+    font-size: 14px;
+    font-weight: 900;
+  }
+
+  .pick-tag {
+    font-size: 10px;
+    font-weight: 700;
+    color: #cbd5e1;
+  }
+
+  .joy-zone {
+    position: fixed;
+    left: max(14px, env(safe-area-inset-left));
+    bottom: max(14px, env(safe-area-inset-bottom));
+    width: clamp(104px, 24vw, 134px);
+    height: clamp(104px, 24vw, 134px);
+    border-radius: 50%;
+    background: rgba(15, 23, 42, 0.42);
+    border: 2px solid rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(4px);
+    z-index: 20;
     display: flex;
+    align-items: center;
+    justify-content: center;
   }
-  .error-title {
-    font-size: 1.1rem;
-    font-weight: 600;
-    color: #f87171;
+
+  .joy-stick {
+    width: 42%;
+    height: 42%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.92), rgba(148, 163, 184, 0.72));
+    box-shadow: 0 5px 14px rgba(0, 0, 0, 0.45);
+    transform: translate3d(0px, 0px, 0px);
+    pointer-events: none;
   }
-  .error-desc {
-    font-size: 0.875rem;
-    color: #94a3b8;
-    line-height: 1.5;
-  }
-  .actions {
+
+  .jump-btn {
+    position: fixed;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: max(16px, env(safe-area-inset-bottom));
+    width: clamp(78px, 19vw, 98px);
+    height: clamp(78px, 19vw, 98px);
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, rgba(251, 146, 60, 0.92), rgba(234, 88, 12, 0.92));
+    border: 2.5px solid rgba(255, 255, 255, 0.35);
+    box-shadow: 0 8px 24px rgba(234, 88, 12, 0.48);
+    color: #fff;
+    font-size: clamp(24px, 5.5vw, 32px);
+    font-weight: 900;
+    z-index: 20;
     display: flex;
-    gap: 10px;
-    margin-top: 4px;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.06s ease;
   }
-  button, a.btn {
-    cursor: pointer;
-    border: none;
-    border-radius: 8px;
-    padding: 9px 16px;
-    font-size: 0.875rem;
-    font-weight: 500;
-    text-decoration: none;
-    transition: background-color 0.2s ease;
+
+  .jump-btn.niella-theme {
+    background: radial-gradient(circle at 30% 30%, rgba(244, 114, 182, 0.94), rgba(219, 39, 119, 0.94));
+    box-shadow: 0 8px 24px rgba(219, 39, 119, 0.52);
   }
-  .btn-primary {
-    background-color: #0284c7;
-    color: #ffffff;
-  }
-  .btn-primary:hover {
-    background-color: #0369a1;
-  }
-  .btn-secondary {
-    background-color: #1e293b;
-    color: #e2e8f0;
-    border: 1px solid #334155;
-  }
-  .btn-secondary:hover {
-    background-color: #334155;
+
+  .jump-btn.pressed {
+    transform: scale(0.9);
   }
 </style>
 </head>
 <body>
-<div id="status-overlay">
-  <div id="spinner" class="spinner"></div>
-  <p id="loading-text" class="status-text">Conectando a http://192.168.100.66:3000/...</p>
-  <div id="error-box" class="error-box">
-    <p class="error-title">Não foi possível carregar o endereço</p>
-    <p class="error-desc">Verifique se o serviço está ativo na rede local em 192.168.100.66:3000 ou abra diretamente em uma nova aba.</p>
-    <div class="actions">
-      <button id="retry-btn" class="btn-primary" type="button">Tentar novamente</button>
-      <a class="btn btn-secondary" href="http://192.168.100.66:3000/" target="_blank" rel="noopener noreferrer">Abrir direto</a>
+<div id="app">
+  <canvas id="c3d"></canvas>
+
+  <div class="hud-left">
+    <div class="scoreboard">
+      <div class="sb-header">
+        <span class="sb-title">Sky hop</span>
+        <div class="sb-status">
+          <span class="dot off" id="connDot"></span>
+          <span id="whoBadge">---</span>
+        </div>
+      </div>
+      <div class="score-row">
+        <div class="player-id">
+          <span class="player-pill teuzin" id="teuzinPill"></span>
+          <span class="teuzin-txt">Teuzin</span>
+        </div>
+        <span class="block-badge teuzin" id="teuzinBloco">Bloco 0</span>
+      </div>
+      <div class="score-row">
+        <div class="player-id">
+          <span class="player-pill niella" id="niellaPill"></span>
+          <span class="niella-txt">Niella</span>
+        </div>
+        <span class="block-badge niella" id="niellaBloco">Bloco 0</span>
+      </div>
     </div>
   </div>
+
+  <div class="top-controls">
+    <button class="top-btn voice-muted" id="micBtn" type="button" aria-label="Microfone"></button>
+    <button class="top-btn voice-on" id="spkBtn" type="button" aria-label="Alto-falante"></button>
+    <button class="top-btn" id="fsBtn" type="button" aria-label="Tela cheia">⛶</button>
+  </div>
+
+  <div class="pick-overlay" id="pickOverlay">
+    <div class="pick-box">
+      <div class="pick-title">Sky hop</div>
+      <div class="pick-grid">
+        <button class="pick-btn teuzin" id="pickTeuzin" type="button">
+          <span class="pick-name">Teuzin</span>
+          <span class="pick-tag" id="tagTeuzin">LIVRE</span>
+        </button>
+        <button class="pick-btn niella" id="pickNiella" type="button">
+          <span class="pick-name">Niella</span>
+          <span class="pick-tag" id="tagNiella">LIVRE</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="joy-zone" id="joyZone">
+    <div class="joy-stick" id="joyStick"></div>
+  </div>
+  <button class="jump-btn" id="jumpBtn" type="button">▲</button>
 </div>
 
-<iframe
-  id="app-frame"
-  src="http://192.168.100.66:3000/"
-  allow="fullscreen; clipboard-read; clipboard-write; autoplay; camera; microphone"
-  referrerpolicy="no-referrer-when-downgrade"
-></iframe>
+<audio id="remoteVoiceAudio" autoplay playsinline></audio>
 
-<script>
-  const TARGET_URL = "http://192.168.100.66:3000/";
-  const frame = document.getElementById("app-frame");
-  const overlay = document.getElementById("status-overlay");
-  const spinner = document.getElementById("spinner");
-  const loadingText = document.getElementById("loading-text");
-  const errorBox = document.getElementById("error-box");
-  const retryBtn = document.getElementById("retry-btn");
+<script src="/socket.io/socket.io.js"></script>
+<script type="module">
+  import * as THREE from "https://esm.sh/three@0.165.0";
 
-  let timeoutId = null;
-  let loaded = false;
+  const socket = io({ transports: ["websocket", "polling"] });
+  const clientId = "c_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
-  function showLoading() {
-    loaded = false;
-    clearTimeout(timeoutId);
-    spinner.style.display = "block";
-    loadingText.style.display = "block";
-    errorBox.classList.remove("visible");
-    overlay.classList.remove("hidden");
+  const fsBtn = document.getElementById("fsBtn");
+  const micBtn = document.getElementById("micBtn");
+  const spkBtn = document.getElementById("spkBtn");
+  const remoteVoiceAudio = document.getElementById("remoteVoiceAudio");
+  const teuzinPill = document.getElementById("teuzinPill");
+  const niellaPill = document.getElementById("niellaPill");
 
-    timeoutId = setTimeout(() => {
-      if (!loaded) {
-        spinner.style.display = "none";
-        loadingText.style.display = "none";
-        errorBox.classList.add("visible");
-      }
-    }, 8000);
+  const MIC_ON_SVG = `<svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>`;
+  const MIC_OFF_SVG = `<svg viewBox="0 0 24 24"><line x1="2" y1="2" x2="22" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 10"/><path d="M5 10a7 7 0 0 0 11.95 4.95"/><path d="M9 9v1a3 3 0 0 0 5.12 2.12"/><path d="M15 9.34V5a3 3 0 0 0-5.94-.6"/><line x1="12" y1="17" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>`;
+  const SPK_ON_SVG = `<svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
+  const SPK_OFF_SVG = `<svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`;
+
+  function getFullscreenElement() {
+    return (
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.mozFullScreenElement ||
+      document.msFullscreenElement ||
+      null
+    );
   }
 
-  function hideOverlay() {
-    loaded = true;
-    clearTimeout(timeoutId);
-    overlay.classList.add("hidden");
+  function updateFullscreenIcon() {
+    fsBtn.textContent = getFullscreenElement() ? "✕" : "⛶";
   }
 
-  frame.addEventListener("load", () => {
+  async function toggleFullscreen() {
+    ensureAudio();
     try {
-      const docTitle = frame.contentDocument && frame.contentDocument.title;
-      if (docTitle) {
-        document.title = docTitle;
+      if (!getFullscreenElement()) {
+        const el = document.documentElement;
+        const req = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+        if (req) await req.call(el);
+      } else {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
+        if (exit) await exit.call(document);
       }
     } catch (_) {}
-    hideOverlay();
+    updateFullscreenIcon();
+  }
+
+  fsBtn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    toggleFullscreen();
   });
 
-  frame.addEventListener("error", () => {
-    clearTimeout(timeoutId);
-    spinner.style.display = "none";
-    loadingText.style.display = "none";
-    errorBox.classList.add("visible");
-    overlay.classList.remove("hidden");
+  ["fullscreenchange", "webkitfullscreenchange", "mozfullscreenchange", "MSFullscreenChange"].forEach((ev) => {
+    document.addEventListener(ev, updateFullscreenIcon);
   });
 
-  retryBtn.addEventListener("click", () => {
-    showLoading();
-    frame.src = TARGET_URL + (TARGET_URL.includes("?") ? "&" : "?") + "_t=" + Date.now();
+  let audioCtx = null;
+  let masterGain = null;
+  let softFilter = null;
+  let speakerEnabled = true;
+
+  function ensureAudio() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!audioCtx) {
+      audioCtx = new AudioCtx();
+      softFilter = audioCtx.createBiquadFilter();
+      softFilter.type = "lowpass";
+      softFilter.frequency.setValueAtTime(1500, audioCtx.currentTime);
+      softFilter.Q.setValueAtTime(0.4, audioCtx.currentTime);
+
+      masterGain = audioCtx.createGain();
+      masterGain.gain.setValueAtTime(speakerEnabled ? 1.0 : 0.0, audioCtx.currentTime);
+
+      softFilter.connect(masterGain);
+      masterGain.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+    if (masterGain) {
+      masterGain.gain.setValueAtTime(speakerEnabled ? 1.0 : 0.0, audioCtx.currentTime);
+    }
+    return audioCtx;
+  }
+
+  function scheduleSmoothTone(startFreq, endFreq, startTime, duration, peakGain = 0.52) {
+    if (!speakerEnabled) return;
+    const ctx = ensureAudio();
+    if (!ctx || !softFilter) return;
+
+    const osc = ctx.createOscillator();
+    const env = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(Math.max(30, startFreq), startTime);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(30, endFreq), startTime + duration);
+
+    const attack = Math.min(0.028, duration * 0.25);
+    const releaseStart = Math.max(startTime + attack, startTime + duration * 0.45);
+    const endTime = startTime + duration;
+
+    env.gain.setValueAtTime(0.0001, startTime);
+    env.gain.linearRampToValueAtTime(peakGain, startTime + attack);
+    env.gain.setValueAtTime(peakGain, releaseStart);
+    env.gain.exponentialRampToValueAtTime(0.0001, endTime);
+
+    osc.connect(env);
+    env.connect(softFilter);
+
+    osc.start(startTime);
+    osc.stop(endTime + 0.015);
+  }
+
+  function playJumpSound() {
+    if (!speakerEnabled) return;
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    scheduleSmoothTone(220, 440, ctx.currentTime + 0.004, 0.17, 0.52);
+  }
+
+  function playCheckpointSound() {
+    if (!speakerEnabled) return;
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const base = ctx.currentTime + 0.004;
+    scheduleSmoothTone(523.25, 523.25, base, 0.14, 0.46);
+    scheduleSmoothTone(783.99, 783.99, base + 0.08, 0.18, 0.46);
+  }
+
+  function playDeathFallSound() {
+    if (!speakerEnabled) return;
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    scheduleSmoothTone(310, 105, ctx.currentTime + 0.004, 0.26, 0.5);
+  }
+
+  const RTC_CONFIG = {
+    iceServers: [
+      { urls: "stun:stun.l.google.com:19302" },
+      { urls: "stun:stun1.l.google.com:19302" },
+      { urls: "stun:stun2.l.google.com:19302" }
+    ],
+    iceCandidatePoolSize: 6
+  };
+
+  let micEnabled = false;
+  let micStarting = false;
+  let localVoiceStream = null;
+  let peerConn = null;
+  let remotePeerId = null;
+  let remoteVoiceStream = null;
+  let remoteAudioSourceNode = null;
+  let remoteVoiceGainNode = null;
+  let localAnalyser = null;
+  let remoteAnalyser = null;
+  let localSpeaking = false;
+  let remoteSpeaking = false;
+  let pendingCandidates = [];
+  let makingOffer = false;
+  let ignoreOffer = false;
+  let isSettingRemoteAnswerPending = false;
+  let fallbackRecorder = null;
+  let fallbackMode = false;
+  let fallbackQueue = [];
+  let fallbackPlaying = false;
+
+  remoteVoiceAudio.autoplay = true;
+  remoteVoiceAudio.playsInline = true;
+  remoteVoiceAudio.controls = false;
+
+  function getOtherSlot(slot) {
+    return slot === "teuzin" ? "niella" : "teuzin";
+  }
+
+  function updateVoiceUI() {
+    micBtn.innerHTML = micEnabled ? MIC_ON_SVG : MIC_OFF_SVG;
+    micBtn.classList.toggle("voice-on", micEnabled && !localSpeaking);
+    micBtn.classList.toggle("voice-speaking", micEnabled && localSpeaking);
+    micBtn.classList.toggle("voice-muted", !micEnabled && !micStarting);
+    micBtn.classList.toggle("voice-busy", micStarting);
+
+    spkBtn.innerHTML = speakerEnabled ? SPK_ON_SVG : SPK_OFF_SVG;
+    spkBtn.classList.toggle("voice-on", speakerEnabled && !remoteSpeaking);
+    spkBtn.classList.toggle("voice-speaking", speakerEnabled && remoteSpeaking);
+    spkBtn.classList.toggle("voice-muted", !speakerEnabled);
+
+    const teuzinTalking = (myPlayer === "teuzin" && micEnabled && localSpeaking) || (myPlayer !== "teuzin" && remoteSpeaking && players.teuzin.active);
+    const niellaTalking = (myPlayer === "niella" && micEnabled && localSpeaking) || (myPlayer !== "niella" && remoteSpeaking && players.niella.active);
+    teuzinPill.classList.toggle("talking", teuzinTalking);
+    niellaPill.classList.toggle("talking", niellaTalking);
+  }
+
+  function setupLocalVoiceMeter(stream) {
+    try {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const src = ctx.createMediaStreamSource(stream);
+      localAnalyser = ctx.createAnalyser();
+      localAnalyser.fftSize = 256;
+      localAnalyser.smoothingTimeConstant = 0.5;
+      src.connect(localAnalyser);
+    } catch (_) {}
+  }
+
+  function attachRemoteVoiceStream(stream) {
+    remoteVoiceStream = stream;
+    remoteVoiceAudio.srcObject = stream;
+    remoteVoiceAudio.muted = !speakerEnabled;
+    remoteVoiceAudio.volume = speakerEnabled ? 1.0 : 0.0;
+    if (speakerEnabled) {
+      remoteVoiceAudio.play().catch(() => {});
+    }
+
+    try {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      if (remoteAudioSourceNode) {
+        try { remoteAudioSourceNode.disconnect(); } catch (_) {}
+      }
+      remoteAudioSourceNode = ctx.createMediaStreamSource(stream);
+      remoteAnalyser = ctx.createAnalyser();
+      remoteAnalyser.fftSize = 256;
+      remoteAnalyser.smoothingTimeConstant = 0.5;
+      remoteVoiceGainNode = ctx.createGain();
+      remoteVoiceGainNode.gain.setValueAtTime(0, ctx.currentTime);
+      remoteAudioSourceNode.connect(remoteAnalyser);
+      remoteAnalyser.connect(remoteVoiceGainNode);
+      remoteVoiceGainNode.connect(ctx.destination);
+    } catch (_) {}
+  }
+
+  function applySpeakerState() {
+    remoteVoiceAudio.muted = !speakerEnabled;
+    remoteVoiceAudio.volume = speakerEnabled ? 1.0 : 0.0;
+    if (speakerEnabled && remoteVoiceStream) {
+      remoteVoiceAudio.srcObject = remoteVoiceStream;
+      remoteVoiceAudio.play().catch(() => {});
+    }
+    if (audioCtx && masterGain) {
+      if (speakerEnabled && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      masterGain.gain.setValueAtTime(speakerEnabled ? 1.0 : 0.0, audioCtx.currentTime);
+    }
+    updateVoiceUI();
+  }
+
+  function toggleSpeaker() {
+    ensureAudio();
+    speakerEnabled = !speakerEnabled;
+    applySpeakerState();
+  }
+
+  function getActivePeerUid() {
+    if (!myPlayer) return null;
+    const other = players[getOtherSlot(myPlayer)];
+    if (other && other.active && other.uid && other.uid !== clientId) {
+      return other.uid;
+    }
+    return null;
+  }
+
+  function emitVoiceSignal(targetUid, payload) {
+    if (!socket.connected || !targetUid) return;
+    socket.emit("voice_signal", {
+      from: clientId,
+      to: targetUid,
+      slot: myPlayer,
+      ...payload
+    });
+  }
+
+  function closePeerConnection() {
+    if (peerConn) {
+      try {
+        peerConn.onicecandidate = null;
+        peerConn.ontrack = null;
+        peerConn.onnegotiationneeded = null;
+        peerConn.onconnectionstatechange = null;
+        peerConn.oniceconnectionstatechange = null;
+        peerConn.close();
+      } catch (_) {}
+      peerConn = null;
+    }
+    remotePeerId = null;
+    remoteVoiceStream = null;
+    remoteVoiceAudio.srcObject = null;
+    pendingCandidates = [];
+    makingOffer = false;
+    ignoreOffer = false;
+    isSettingRemoteAnswerPending = false;
+    remoteSpeaking = false;
+    updateVoiceUI();
+  }
+
+  function ensurePeerConnection(targetUid) {
+    if (!targetUid || typeof RTCPeerConnection === "undefined") return null;
+    if (peerConn && remotePeerId === targetUid && peerConn.connectionState !== "closed" && peerConn.connectionState !== "failed") {
+      return peerConn;
+    }
+    closePeerConnection();
+    remotePeerId = targetUid;
+    const pc = new RTCPeerConnection(RTC_CONFIG);
+    peerConn = pc;
+
+    if (localVoiceStream) {
+      localVoiceStream.getAudioTracks().forEach((track) => {
+        track.enabled = micEnabled;
+        pc.addTrack(track, localVoiceStream);
+      });
+    } else {
+      try {
+        pc.addTransceiver("audio", { direction: "recvonly" });
+      } catch (_) {}
+    }
+
+    pc.onicecandidate = (e) => {
+      if (e.candidate && remotePeerId) {
+        emitVoiceSignal(remotePeerId, { type: "candidate", candidate: e.candidate.toJSON ? e.candidate.toJSON() : e.candidate });
+      }
+    };
+
+    pc.ontrack = (e) => {
+      const stream = (e.streams && e.streams[0]) ? e.streams[0] : new MediaStream([e.track]);
+      attachRemoteVoiceStream(stream);
+    };
+
+    pc.onnegotiationneeded = async () => {
+      if (!remotePeerId || pc !== peerConn) return;
+      try {
+        makingOffer = true;
+        await pc.setLocalDescription();
+        emitVoiceSignal(remotePeerId, { type: "description", description: pc.localDescription });
+      } catch (_) {
+      } finally {
+        makingOffer = false;
+      }
+    };
+
+    pc.oniceconnectionstatechange = () => {
+      if (!peerConn || pc !== peerConn) return;
+      if (pc.iceConnectionState === "failed") {
+        try { pc.restartIce(); } catch (_) {}
+      }
+    };
+
+    pc.onconnectionstatechange = () => {
+      if (!peerConn || pc !== peerConn) return;
+      if (pc.connectionState === "failed" || pc.connectionState === "closed") {
+        remoteSpeaking = false;
+        updateVoiceUI();
+      }
+    };
+
+    return pc;
+  }
+
+  function bindLocalTracksToPeer() {
+    if (!peerConn || !localVoiceStream) return;
+    const senders = peerConn.getSenders();
+    localVoiceStream.getAudioTracks().forEach((track) => {
+      track.enabled = micEnabled;
+      const existing = senders.find((s) => s.track && s.track.kind === "audio");
+      if (existing) {
+        existing.replaceTrack(track).catch(() => {});
+      } else {
+        try {
+          peerConn.addTrack(track, localVoiceStream);
+        } catch (_) {}
+      }
+    });
+  }
+
+  function startFallbackAudioCapture(stream) {
+    if (fallbackRecorder || typeof MediaRecorder === "undefined") return;
+    const mimeCandidates = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"];
+    const mimeType = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || "";
+    try {
+      const rec = mimeType ? new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 24000 }) : new MediaRecorder(stream);
+      fallbackRecorder = rec;
+      rec.ondataavailable = async (ev) => {
+        if (!micEnabled || !fallbackMode || !ev.data || ev.data.size === 0) return;
+        const targetUid = getActivePeerUid();
+        if (!targetUid || !socket.connected) return;
+        try {
+          const buf = await ev.data.arrayBuffer();
+          socket.emit("voice_chunk", {
+            from: clientId,
+            to: targetUid,
+            mime: ev.data.type || mimeType || "audio/webm",
+            chunk: buf
+          });
+        } catch (_) {}
+      };
+      rec.start(220);
+    } catch (_) {}
+  }
+
+  function stopFallbackAudioCapture() {
+    if (fallbackRecorder) {
+      try {
+        if (fallbackRecorder.state !== "inactive") fallbackRecorder.stop();
+      } catch (_) {}
+      fallbackRecorder = null;
+    }
+  }
+
+  async function playNextFallbackChunk() {
+    if (fallbackPlaying || fallbackQueue.length === 0) return;
+    fallbackPlaying = true;
+    const item = fallbackQueue.shift();
+    if (!speakerEnabled) {
+      fallbackPlaying = false;
+      if (fallbackQueue.length > 0) playNextFallbackChunk();
+      return;
+    }
+    try {
+      const blob = new Blob([item.chunk], { type: item.mime || "audio/webm" });
+      const url = URL.createObjectURL(blob);
+      const a = new Audio(url);
+      a.volume = 1.0;
+      remoteSpeaking = true;
+      updateVoiceUI();
+      a.onended = () => {
+        URL.revokeObjectURL(url);
+        remoteSpeaking = false;
+        updateVoiceUI();
+        fallbackPlaying = false;
+        playNextFallbackChunk();
+      };
+      a.onerror = () => {
+        URL.revokeObjectURL(url);
+        remoteSpeaking = false;
+        updateVoiceUI();
+        fallbackPlaying = false;
+        playNextFallbackChunk();
+      };
+      await a.play();
+    } catch (_) {
+      remoteSpeaking = false;
+      updateVoiceUI();
+      fallbackPlaying = false;
+      playNextFallbackChunk();
+    }
+  }
+
+  async function enableMicrophone() {
+    if (micStarting) return;
+    ensureAudio();
+
+    if (localVoiceStream) {
+      const tracks = localVoiceStream.getAudioTracks();
+      if (tracks.length > 0 && tracks[0].readyState === "live") {
+        tracks.forEach((t) => { t.enabled = true; });
+        micEnabled = true;
+        updateVoiceUI();
+        const targetUid = getActivePeerUid();
+        if (targetUid) {
+          ensurePeerConnection(targetUid);
+          bindLocalTracksToPeer();
+          emitVoiceSignal(targetUid, { type: "voice_ready" });
+        }
+        return;
+      }
+    }
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+
+    micStarting = true;
+    updateVoiceUI();
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+          channelCount: 1
+        },
+        video: false
+      });
+
+      localVoiceStream = stream;
+      micEnabled = true;
+      setupLocalVoiceMeter(stream);
+
+      stream.getAudioTracks().forEach((track) => {
+        track.enabled = true;
+        track.onended = () => {
+          micEnabled = false;
+          localSpeaking = false;
+          stopFallbackAudioCapture();
+          updateVoiceUI();
+        };
+      });
+
+      const targetUid = getActivePeerUid();
+      if (targetUid) {
+        if (typeof RTCPeerConnection !== "undefined") {
+          ensurePeerConnection(targetUid);
+          bindLocalTracksToPeer();
+          emitVoiceSignal(targetUid, { type: "voice_ready" });
+        } else {
+          fallbackMode = true;
+          startFallbackAudioCapture(stream);
+        }
+      }
+    } catch (_) {
+      micEnabled = false;
+    } finally {
+      micStarting = false;
+      updateVoiceUI();
+    }
+  }
+
+  function disableMicrophone() {
+    micEnabled = false;
+    localSpeaking = false;
+    if (localVoiceStream) {
+      localVoiceStream.getAudioTracks().forEach((track) => {
+        track.enabled = false;
+      });
+    }
+    stopFallbackAudioCapture();
+    const targetUid = getActivePeerUid();
+    if (targetUid) {
+      emitVoiceSignal(targetUid, { type: "voice_muted" });
+    }
+    updateVoiceUI();
+  }
+
+  async function toggleMicrophone() {
+    if (micEnabled) {
+      disableMicrophone();
+    } else {
+      await enableMicrophone();
+    }
+  }
+
+  function syncVoicePeerLink() {
+    const targetUid = getActivePeerUid();
+    if (!targetUid) {
+      if (peerConn) closePeerConnection();
+      return;
+    }
+    if (typeof RTCPeerConnection === "undefined") {
+      fallbackMode = true;
+      if (micEnabled && localVoiceStream) startFallbackAudioCapture(localVoiceStream);
+      return;
+    }
+    if (!peerConn || remotePeerId !== targetUid) {
+      ensurePeerConnection(targetUid);
+      if (localVoiceStream) bindLocalTracksToPeer();
+      emitVoiceSignal(targetUid, { type: "voice_ready" });
+    }
+  }
+
+  function bindVoiceSignaling() {
+    socket.on("voice_signal", async (msg) => {
+      if (!msg || msg.from === clientId) return;
+      if (msg.to && msg.to !== clientId) return;
+
+      const senderUid = msg.from;
+      const pc = ensurePeerConnection(senderUid);
+      if (!pc) return;
+
+      const polite = clientId < senderUid;
+
+      try {
+        if (msg.type === "voice_ready") {
+          if (localVoiceStream) bindLocalTracksToPeer();
+          if (!polite && pc.signalingState === "stable") {
+            makingOffer = true;
+            await pc.setLocalDescription();
+            emitVoiceSignal(senderUid, { type: "description", description: pc.localDescription });
+            makingOffer = false;
+          }
+          return;
+        }
+
+        if (msg.type === "voice_muted") {
+          remoteSpeaking = false;
+          updateVoiceUI();
+          return;
+        }
+
+        if (msg.type === "description" && msg.description) {
+          const desc = msg.description;
+          const readyForOffer = !makingOffer && (pc.signalingState === "stable" || isSettingRemoteAnswerPending);
+          const offerCollision = desc.type === "offer" && !readyForOffer;
+
+          ignoreOffer = !polite && offerCollision;
+          if (ignoreOffer) return;
+
+          isSettingRemoteAnswerPending = desc.type === "answer";
+          await pc.setRemoteDescription(desc);
+          isSettingRemoteAnswerPending = false;
+
+          while (pendingCandidates.length > 0) {
+            const c = pendingCandidates.shift();
+            try { await pc.addIceCandidate(c); } catch (_) {}
+          }
+
+          if (desc.type === "offer") {
+            if (localVoiceStream) bindLocalTracksToPeer();
+            await pc.setLocalDescription();
+            emitVoiceSignal(senderUid, { type: "description", description: pc.localDescription });
+          }
+          return;
+        }
+
+        if (msg.type === "candidate" && msg.candidate) {
+          try {
+            if (pc.remoteDescription && pc.remoteDescription.type) {
+              await pc.addIceCandidate(msg.candidate);
+            } else {
+              pendingCandidates.push(msg.candidate);
+            }
+          } catch (err) {
+            if (!ignoreOffer) throw err;
+          }
+        }
+      } catch (_) {
+        makingOffer = false;
+        isSettingRemoteAnswerPending = false;
+      }
+    });
+
+    socket.on("voice_chunk", (msg) => {
+      if (!msg || msg.from === clientId) return;
+      if (msg.to && msg.to !== clientId) return;
+      if (!msg.chunk) return;
+      fallbackQueue.push({ chunk: msg.chunk, mime: msg.mime });
+      if (fallbackQueue.length > 6) fallbackQueue.shift();
+      playNextFallbackChunk();
+    });
+  }
+
+  const meterData = new Uint8Array(64);
+  function computeRmsLevel(analyser) {
+    if (!analyser) return 0;
+    analyser.getByteTimeDomainData(meterData);
+    let sum = 0;
+    for (let i = 0; i < meterData.length; i++) {
+      const v = (meterData[i] - 128) / 128;
+      sum += v * v;
+    }
+    return Math.sqrt(sum / meterData.length);
+  }
+
+  setInterval(() => {
+    const newLocalSpeak = micEnabled && computeRmsLevel(localAnalyser) > 0.025;
+    const newRemoteSpeak = speakerEnabled && computeRmsLevel(remoteAnalyser) > 0.02;
+    if (newLocalSpeak !== localSpeaking || newRemoteSpeak !== remoteSpeaking) {
+      localSpeaking = newLocalSpeak;
+      remoteSpeaking = newRemoteSpeak;
+      updateVoiceUI();
+    }
+  }, 90);
+
+  micBtn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    toggleMicrophone();
   });
 
-  showLoading();
+  spkBtn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    toggleSpeaker();
+  });
+
+  function unlockAudioOnce() {
+    ensureAudio();
+    if (speakerEnabled && remoteVoiceStream) {
+      remoteVoiceAudio.play().catch(() => {});
+    }
+  }
+
+  window.addEventListener("pointerdown", unlockAudioOnce, { passive: true });
+  window.addEventListener("keydown", unlockAudioOnce, { passive: true });
+
+  let myPlayer = null;
+  let worldSeed = 777123;
+
+  const STEP_Y = 3.0;
+  const BLOCK_H = 0.7;
+  const PLAYER_W = 0.82;
+  const PLAYER_H = 1.15;
+  const PLAYER_D = 0.82;
+  const GRAVITY = 28.0;
+  const JUMP_VEL = 14.3;
+  const MOVE_SPEED = 7.4;
+  const TARGET_FPS = 60;
+  const FRAME_INTERVAL = 1000 / TARGET_FPS;
+  const FIXED_DT = 1 / 120;
+  const NET_SEND_MS = 20;
+  const INTERP_DELAY_MS = 35;
+
+  function computeCurrentBlock(y) {
+    return Math.max(0, Math.round(y / STEP_Y));
+  }
+
+  function normalizeAngle(a) {
+    let res = a;
+    while (res > Math.PI) res -= Math.PI * 2;
+    while (res < -Math.PI) res += Math.PI * 2;
+    return res;
+  }
+
+  function lerpAngle(a, b, t) {
+    return normalizeAngle(a + normalizeAngle(b - a) * t);
+  }
+
+  function createPlayerSlot(x) {
+    return {
+      active: false,
+      uid: null,
+      x,
+      y: 0.35,
+      z: 0,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      onGround: true,
+      prevOnGround: true,
+      facing: 1,
+      currentBlock: 0,
+      checkpointBlock: 0,
+      animTime: 0,
+      squashY: 1,
+      scaleX: 1,
+      scaleZ: 1,
+      ts: 0,
+      netBuffer: [],
+      clockOffset: null,
+      remoteSpeed: 0
+    };
+  }
+
+  const players = {
+    teuzin: createPlayerSlot(-1.1),
+    niella: createPlayerSlot(1.1)
+  };
+
+  const w0 = Math.max(1, window.innerWidth);
+  const h0 = Math.max(1, window.innerHeight);
+
+  const canvas = document.getElementById("c3d");
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(w0, h0, false);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x040711);
+  scene.fog = new THREE.FogExp2(0x040711, 0.013);
+
+  const camera = new THREE.PerspectiveCamera(56, w0 / h0, 0.1, 360);
+
+  scene.add(new THREE.HemisphereLight(0x93c5fd, 0x090d1f, 1.2));
+
+  const dirLight = new THREE.DirectionalLight(0xffffff, 1.85);
+  dirLight.position.set(12, 26, 16);
+  dirLight.castShadow = true;
+  dirLight.shadow.mapSize.set(1024, 1024);
+  dirLight.shadow.camera.near = 2;
+  dirLight.shadow.camera.far = 90;
+  const dCam = 22;
+  dirLight.shadow.camera.left = -dCam;
+  dirLight.shadow.camera.right = dCam;
+  dirLight.shadow.camera.top = dCam;
+  dirLight.shadow.camera.bottom = -dCam;
+  scene.add(dirLight);
+  scene.add(dirLight.target);
+
+  const rimLight = new THREE.PointLight(0xfb923c, 2.4, 30);
+  scene.add(rimLight);
+
+  const abyssGroup = new THREE.Group();
+  const abyssDisc = new THREE.Mesh(
+    new THREE.CircleGeometry(240, 64),
+    new THREE.MeshBasicMaterial({ color: 0x02040a, side: THREE.DoubleSide })
+  );
+  abyssDisc.rotation.x = -Math.PI / 2;
+  abyssGroup.add(abyssDisc);
+
+  const deepFogDisc = new THREE.Mesh(
+    new THREE.CircleGeometry(240, 64),
+    new THREE.MeshBasicMaterial({ color: 0x040711, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+  );
+  deepFogDisc.rotation.x = -Math.PI / 2;
+  deepFogDisc.position.y = 8;
+  abyssGroup.add(deepFogDisc);
+  scene.add(abyssGroup);
+
+  const starCount = 420;
+  const starPositions = new Float32Array(starCount * 3);
+  for (let i = 0; i < starCount; i++) {
+    const angle = (((i * 2654435761) % 10000) / 10000) * Math.PI * 2;
+    const radius = 16 + (((i * 1597334677) % 10000) / 10000) * 145;
+    starPositions[i * 3] = Math.cos(angle) * radius;
+    starPositions[i * 3 + 1] = ((((i * 2246822519) % 10000) / 10000) - 0.35) * 110;
+    starPositions[i * 3 + 2] = Math.sin(angle) * radius;
+  }
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute("position", new THREE.BufferAttribute(starPositions, 3));
+  const abyssPoints = new THREE.Points(
+    starGeo,
+    new THREE.PointsMaterial({ color: 0x64748b, size: 0.45, transparent: true, opacity: 0.42, depthWrite: false })
+  );
+  scene.add(abyssPoints);
+
+  function createGlowTexture(innerHex, midHex) {
+    const c = document.createElement("canvas");
+    c.width = 128;
+    c.height = 128;
+    const g = c.getContext("2d");
+    const grad = g.createRadialGradient(64, 64, 4, 64, 64, 64);
+    grad.addColorStop(0, innerHex);
+    grad.addColorStop(0.32, midHex);
+    grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 128, 128);
+    const tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  function createCelestialBody(radius, coreColor, glowInner, glowMid, glowSize, x, y, z) {
+    const grp = new THREE.Group();
+    grp.add(new THREE.Mesh(new THREE.SphereGeometry(radius, 24, 24), new THREE.MeshBasicMaterial({ color: coreColor, fog: false })));
+    const sprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: createGlowTexture(glowInner, glowMid),
+        transparent: true,
+        opacity: 0.8,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        fog: false
+      })
+    );
+    sprite.scale.set(glowSize, glowSize, 1);
+    grp.add(sprite);
+    grp.position.set(x, y, z);
+    return grp;
+  }
+
+  const skyBodiesGroup = new THREE.Group();
+  skyBodiesGroup.add(createCelestialBody(5.5, 0xfde68a, "rgba(254, 240, 138, 0.95)", "rgba(251, 191, 36, 0.35)", 34, 95, 58, -145));
+  skyBodiesGroup.add(createCelestialBody(4.2, 0xe2e8f0, "rgba(226, 232, 240, 0.85)", "rgba(125, 211, 252, 0.28)", 24, -105, 42, -135));
+  scene.add(skyBodiesGroup);
+
+  const blockGroup = new THREE.Group();
+  scene.add(blockGroup);
+
+  const blockGeo = new THREE.BoxGeometry(1, 1, 1);
+  const startMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.25 });
+  const normalMatA = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.35, metalness: 0.35, emissive: 0x0b1d4d, emissiveIntensity: 0.45 });
+  const normalMatB = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.35, metalness: 0.35, emissive: 0x082f49, emissiveIntensity: 0.45 });
+  const milestoneMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.3, metalness: 0.35, emissive: 0x14532d, emissiveIntensity: 0.65 });
+
+  const blockCache = new Map();
+  const renderedBlocks = new Map();
+
+  function hashSeed(n) {
+    let x = (n ^ worldSeed) >>> 0;
+    x = Math.imul(x ^ (x >>> 16), 0x85ebca6b) >>> 0;
+    x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35) >>> 0;
+    return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
+  }
+
+  function getBlockAt(idx) {
+    if (idx <= 0) {
+      return { idx: 0, x: 0, y: 0, z: 0, w: 6.6, h: BLOCK_H, d: 5.4, kind: "start" };
+    }
+    if (blockCache.has(idx)) {
+      return blockCache.get(idx);
+    }
+
+    const r1 = hashSeed(idx * 31 + 7);
+    const r2 = hashSeed(idx * 53 + 19);
+    const r3 = hashSeed(idx * 97 + 41);
+
+    const prev = getBlockAt(idx - 1);
+    const dir = r1 < 0.5 ? -1 : 1;
+    const spanX = 2.0 + r2 * 2.3;
+    let nx = prev.x + dir * spanX;
+    if (nx > 8.5) nx = prev.x - spanX * 0.85;
+    if (nx < -8.5) nx = prev.x + spanX * 0.85;
+    nx = Math.max(-9.5, Math.min(9.5, nx));
+
+    const nz = (r3 - 0.5) * 4.0;
+    const ny = idx * STEP_Y;
+    const w = Math.max(2.7, 4.0 - (idx % 25) * 0.02 + r1 * 0.65);
+    const d = Math.max(2.6, 3.5 - (idx % 20) * 0.015 + r2 * 0.55);
+    const kind = idx % 10 === 0 ? "milestone" : "normal";
+
+    const data = { idx, x: nx, y: ny, z: nz, w, h: BLOCK_H, d, kind };
+    blockCache.set(idx, data);
+    return data;
+  }
+
+  function getFocusPlayer() {
+    if (myPlayer) return players[myPlayer];
+    if (players.teuzin.active) return players.teuzin;
+    if (players.niella.active) return players.niella;
+    return null;
+  }
+
+  function clearAllBlocks() {
+    for (const [, mesh] of renderedBlocks.entries()) {
+      blockGroup.remove(mesh);
+    }
+    renderedBlocks.clear();
+  }
+
+  function syncLocalRenderedBlocks() {
+    const refP = getFocusPlayer();
+    const focusIdx = refP ? computeCurrentBlock(refP.y) : 0;
+    const minIdx = Math.max(0, focusIdx - 22);
+    const maxIdx = focusIdx + 22;
+
+    for (let i = minIdx; i <= maxIdx; i++) {
+      if (!renderedBlocks.has(i)) {
+        const data = getBlockAt(i);
+        const mat = data.kind === "start"
+          ? startMat
+          : data.kind === "milestone"
+            ? milestoneMat
+            : (i % 2 === 0 ? normalMatA : normalMatB);
+        const mesh = new THREE.Mesh(blockGeo, mat);
+        mesh.scale.set(data.w, data.h, data.d);
+        mesh.position.set(data.x, data.y, data.z);
+        mesh.receiveShadow = true;
+        mesh.castShadow = true;
+        blockGroup.add(mesh);
+        renderedBlocks.set(i, mesh);
+      }
+    }
+
+    for (const [key, mesh] of renderedBlocks.entries()) {
+      if (key < minIdx || key > maxIdx) {
+        blockGroup.remove(mesh);
+        renderedBlocks.delete(key);
+      }
+    }
+  }
+
+  function createAvatarMesh(primaryColor, accentColor) {
+    const root = new THREE.Group();
+    const bodyGroup = new THREE.Group();
+    root.add(bodyGroup);
+
+    const torsoMat = new THREE.MeshStandardMaterial({ color: primaryColor, roughness: 0.35, metalness: 0.25 });
+    const headMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25 });
+    const visorMat = new THREE.MeshStandardMaterial({ color: accentColor, emissive: accentColor, emissiveIntensity: 0.55 });
+    const limbMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 });
+
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(PLAYER_W * 0.92, PLAYER_H * 0.52, PLAYER_D * 0.72), torsoMat);
+    torso.position.y = PLAYER_H * 0.52;
+    torso.castShadow = true;
+    bodyGroup.add(torso);
+
+    const head = new THREE.Mesh(new THREE.BoxGeometry(PLAYER_W * 0.74, PLAYER_H * 0.36, PLAYER_D * 0.74), headMat);
+    head.position.y = PLAYER_H * 0.96;
+    head.castShadow = true;
+    bodyGroup.add(head);
+
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(PLAYER_W * 0.52, PLAYER_H * 0.12, PLAYER_D * 0.14), visorMat);
+    visor.position.set(0, PLAYER_H * 0.97, PLAYER_D * 0.36);
+    bodyGroup.add(visor);
+
+    const legGeo = new THREE.BoxGeometry(PLAYER_W * 0.32, PLAYER_H * 0.28, PLAYER_D * 0.36);
+    const leftLeg = new THREE.Mesh(legGeo, limbMat);
+    leftLeg.position.set(-PLAYER_W * 0.22, PLAYER_H * 0.14, 0);
+    leftLeg.castShadow = true;
+    bodyGroup.add(leftLeg);
+
+    const rightLeg = new THREE.Mesh(legGeo, limbMat);
+    rightLeg.position.set(PLAYER_W * 0.22, PLAYER_H * 0.14, 0);
+    rightLeg.castShadow = true;
+    bodyGroup.add(rightLeg);
+
+    const armGeo = new THREE.BoxGeometry(PLAYER_W * 0.24, PLAYER_H * 0.36, PLAYER_D * 0.26);
+    const leftArm = new THREE.Mesh(armGeo, torsoMat);
+    leftArm.position.set(-PLAYER_W * 0.6, PLAYER_H * 0.56, 0);
+    bodyGroup.add(leftArm);
+
+    const rightArm = new THREE.Mesh(armGeo, torsoMat);
+    rightArm.position.set(PLAYER_W * 0.6, PLAYER_H * 0.56, 0);
+    bodyGroup.add(rightArm);
+
+    return { root, bodyGroup, leftLeg, rightLeg, leftArm, rightArm };
+  }
+
+  const avatars = {
+    teuzin: createAvatarMesh(0xf97316, 0xea580c),
+    niella: createAvatarMesh(0xf472b6, 0xdb2777)
+  };
+  avatars.teuzin.root.visible = false;
+  avatars.niella.root.visible = false;
+  scene.add(avatars.teuzin.root);
+  scene.add(avatars.niella.root);
+
+  const teuzinBlocoEl = document.getElementById("teuzinBloco");
+  const niellaBlocoEl = document.getElementById("niellaBloco");
+  const whoBadge = document.getElementById("whoBadge");
+  const pickOverlay = document.getElementById("pickOverlay");
+  const pickTeuzin = document.getElementById("pickTeuzin");
+  const pickNiella = document.getElementById("pickNiella");
+  const tagTeuzin = document.getElementById("tagTeuzin");
+  const tagNiella = document.getElementById("tagNiella");
+  const connDot = document.getElementById("connDot");
+  const jumpBtn = document.getElementById("jumpBtn");
+
+  function refreshUI() {
+    teuzinBlocoEl.textContent = `Bloco ${players.teuzin.currentBlock || 0}`;
+    niellaBlocoEl.textContent = `Bloco ${players.niella.currentBlock || 0}`;
+
+    jumpBtn.classList.toggle("niella-theme", myPlayer === "niella");
+
+    if (myPlayer) {
+      whoBadge.textContent = myPlayer === "teuzin" ? "Teuzin" : "Niella";
+      whoBadge.style.color = myPlayer === "teuzin" ? "#fb923c" : "#f472b6";
+      pickOverlay.classList.add("hidden");
+    } else {
+      whoBadge.textContent = "Escolher";
+      whoBadge.style.color = "#e2e8f0";
+      pickOverlay.classList.remove("hidden");
+    }
+
+    const tBusy = players.teuzin.active && players.teuzin.uid !== clientId;
+    pickTeuzin.disabled = tBusy;
+    pickTeuzin.classList.toggle("busy", tBusy);
+    tagTeuzin.textContent = myPlayer === "teuzin" ? "VOCÊ" : (tBusy ? "EM JOGO" : "LIVRE");
+
+    const nBusy = players.niella.active && players.niella.uid !== clientId;
+    pickNiella.disabled = nBusy;
+    pickNiella.classList.toggle("busy", nBusy);
+    tagNiella.textContent = myPlayer === "niella" ? "VOCÊ" : (nBusy ? "EM JOGO" : "LIVRE");
+
+    updateVoiceUI();
+  }
+
+  function resetToStart(slot) {
+    const p = players[slot];
+    const startBlock = getBlockAt(0);
+    const ox = slot === "teuzin" ? -1.1 : 1.1;
+    p.x = startBlock.x + ox;
+    p.z = startBlock.z;
+    p.y = startBlock.y + startBlock.h * 0.5;
+    p.vx = 0;
+    p.vy = 0;
+    p.vz = 0;
+    p.onGround = true;
+    p.prevOnGround = true;
+    p.currentBlock = 0;
+    p.checkpointBlock = 0;
+    p.squashY = 1;
+    p.scaleX = 1;
+    p.scaleZ = 1;
+    p.netBuffer = [];
+    p.clockOffset = null;
+  }
+
+  function selectPlayer(slot) {
+    ensureAudio();
+    socket.emit("select_player", { slot, uid: clientId }, (res) => {
+      if (res && res.committed) {
+        myPlayer = slot;
+        players[slot].active = true;
+        players[slot].uid = clientId;
+        resetToStart(slot);
+        syncLocalRenderedBlocks();
+        refreshUI();
+        sendStateNow(true);
+        syncVoicePeerLink();
+      }
+    });
+  }
+
+  pickTeuzin.addEventListener("click", () => selectPlayer("teuzin"));
+  pickNiella.addEventListener("click", () => selectPlayer("niella"));
+
+  let lastSig = "";
+
+  function sendStateNow(force = false) {
+    if (!myPlayer || !socket.connected) return;
+    const p = players[myPlayer];
+    const rx = Math.round(p.x * 1000) / 1000;
+    const ry = Math.round(p.y * 1000) / 1000;
+    const rz = Math.round(p.z * 1000) / 1000;
+    const rvx = Math.round(p.vx * 100) / 100;
+    const rvy = Math.round(p.vy * 100) / 100;
+    const rvz = Math.round(p.vz * 100) / 100;
+    const rf = Math.round(normalizeAngle(p.facing) * 1000) / 1000;
+    const rsy = Math.round(p.squashY * 1000) / 1000;
+    const rsx = Math.round(p.scaleX * 1000) / 1000;
+    const rsz = Math.round(p.scaleZ * 1000) / 1000;
+
+    const sig = `${rx}|${ry}|${rz}|${rvx}|${rvy}|${rvz}|${rf}|${rsy}|${rsx}|${rsz}|${p.onGround ? 1 : 0}|${p.currentBlock}|${p.checkpointBlock}`;
+    if (!force && sig === lastSig) return;
+    lastSig = sig;
+
+    socket.emit("player_state", {
+      slot: myPlayer,
+      uid: clientId,
+      x: rx,
+      y: ry,
+      z: rz,
+      vx: rvx,
+      vy: rvy,
+      vz: rvz,
+      facing: rf,
+      squashY: rsy,
+      scaleX: rsx,
+      scaleZ: rsz,
+      onGround: p.onGround,
+      currentBlock: p.currentBlock,
+      checkpointBlock: p.checkpointBlock
+    });
+  }
+
+  setInterval(() => {
+    if (myPlayer) sendStateNow(false);
+  }, NET_SEND_MS);
+
+  setInterval(() => {
+    if (myPlayer) sendStateNow(true);
+  }, 1500);
+
+  function bindRealtime() {
+    socket.on("connect", () => {
+      connDot.classList.remove("off");
+      if (myPlayer) {
+        socket.emit("select_player", { slot: myPlayer, uid: clientId }, (res) => {
+          if (res && res.committed) {
+            sendStateNow(true);
+            syncVoicePeerLink();
+          } else {
+            myPlayer = null;
+            closePeerConnection();
+            refreshUI();
+          }
+        });
+      }
+    });
+
+    socket.on("disconnect", () => {
+      connDot.classList.add("off");
+      closePeerConnection();
+    });
+
+    socket.on("seed", (newSeed) => {
+      if (typeof newSeed === "number" && newSeed !== worldSeed) {
+        worldSeed = newSeed;
+        blockCache.clear();
+        clearAllBlocks();
+        syncLocalRenderedBlocks();
+      }
+    });
+
+    socket.on("players", (data) => {
+      if (!data) return;
+      const now = Date.now();
+      const perfNow = performance.now();
+
+      ["teuzin", "niella"].forEach((slot) => {
+        const rem = data[slot];
+        if (!rem) return;
+        const loc = players[slot];
+
+        if (!rem.active && rem.uid !== clientId) {
+          loc.active = false;
+          loc.uid = null;
+          loc.currentBlock = 0;
+          loc.checkpointBlock = 0;
+          loc.netBuffer = [];
+          loc.clockOffset = null;
+          avatars[slot].root.visible = false;
+          if (myPlayer === slot) myPlayer = null;
+          return;
+        }
+
+        const expired = rem.ts && (now - rem.ts > 20000) && rem.uid !== clientId;
+        loc.active = !expired;
+        loc.uid = loc.active ? rem.uid : null;
+        avatars[slot].root.visible = loc.active;
+
+        if (slot !== myPlayer && loc.active) {
+          const prevBlock = loc.currentBlock;
+          const nx = typeof rem.x === "number" ? rem.x : loc.x;
+          const ny = typeof rem.y === "number" ? rem.y : loc.y;
+          const nz = typeof rem.z === "number" ? rem.z : loc.z;
+          const nvx = typeof rem.vx === "number" ? rem.vx : 0;
+          const nvy = typeof rem.vy === "number" ? rem.vy : 0;
+          const nvz = typeof rem.vz === "number" ? rem.vz : 0;
+          const nfacing = typeof rem.facing === "number" ? normalizeAngle(rem.facing) : normalizeAngle(loc.facing);
+          const nsy = typeof rem.squashY === "number" ? rem.squashY : loc.squashY;
+          const nsx = typeof rem.scaleX === "number" ? rem.scaleX : loc.scaleX;
+          const nsz = typeof rem.scaleZ === "number" ? rem.scaleZ : loc.scaleZ;
+          const nonground = typeof rem.onGround === "boolean" ? rem.onGround : true;
+          const remoteTs = typeof rem.ts === "number" ? rem.ts : now;
+
+          if (typeof rem.checkpointBlock === "number") loc.checkpointBlock = rem.checkpointBlock;
+          loc.currentBlock = typeof rem.currentBlock === "number" ? rem.currentBlock : computeCurrentBlock(ny);
+
+          const sampleOffset = perfNow - remoteTs;
+          loc.clockOffset = loc.clockOffset === null
+            ? sampleOffset
+            : loc.clockOffset + (sampleOffset - loc.clockOffset) * 0.1;
+
+          let mappedTime = remoteTs + loc.clockOffset;
+
+          if (loc.netBuffer.length === 0) {
+            loc.x = nx;
+            loc.y = ny;
+            loc.z = nz;
+            loc.facing = nfacing;
+            loc.squashY = nsy;
+            loc.scaleX = nsx;
+            loc.scaleZ = nsz;
+            loc.onGround = nonground;
+            loc.prevOnGround = nonground;
+          } else {
+            const last = loc.netBuffer[loc.netBuffer.length - 1];
+            if (mappedTime <= last.t) mappedTime = last.t + 1;
+          }
+
+          loc.netBuffer.push({
+            t: mappedTime,
+            x: nx, y: ny, z: nz,
+            vx: nvx, vy: nvy, vz: nvz,
+            facing: nfacing,
+            squashY: nsy, scaleX: nsx, scaleZ: nsz,
+            onGround: nonground
+          });
+
+          if (loc.netBuffer.length > 36) loc.netBuffer.shift();
+          if (prevBlock !== loc.currentBlock) refreshUI();
+        }
+      });
+
+      syncVoicePeerLink();
+      refreshUI();
+    });
+  }
+
+  let camYaw = 0;
+  let camPitch = 0.26;
+  let targetCamYaw = 0;
+  let targetCamPitch = 0.26;
+  const CAM_SENSI = 1.5;
+  const MIN_PITCH = -1.25;
+  const MAX_PITCH = 1.42;
+
+  let camTouchId = null;
+  let lastCamX = 0;
+  let lastCamY = 0;
+  let mouseCamDown = false;
+
+  function applyCameraDelta(dx, dy, yawScale, pitchScale) {
+    targetCamYaw -= dx * yawScale * CAM_SENSI;
+    targetCamPitch = Math.max(MIN_PITCH, Math.min(MAX_PITCH, targetCamPitch + dy * pitchScale * CAM_SENSI));
+  }
+
+  canvas.addEventListener("touchstart", (e) => {
+    if (camTouchId !== null) return;
+    const t = e.changedTouches[0];
+    camTouchId = t.identifier;
+    lastCamX = t.clientX;
+    lastCamY = t.clientY;
+  }, { passive: true });
+
+  canvas.addEventListener("touchmove", (e) => {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const t = e.changedTouches[i];
+      if (t.identifier === camTouchId) {
+        const dx = t.clientX - lastCamX;
+        const dy = t.clientY - lastCamY;
+        lastCamX = t.clientX;
+        lastCamY = t.clientY;
+        applyCameraDelta(dx, dy, 0.01125, 0.009);
+        break;
+      }
+    }
+  }, { passive: true });
+
+  function clearCamTouch(e) {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === camTouchId) {
+        camTouchId = null;
+        break;
+      }
+    }
+  }
+  canvas.addEventListener("touchend", clearCamTouch);
+  canvas.addEventListener("touchcancel", () => { camTouchId = null; });
+
+  canvas.addEventListener("mousedown", (e) => {
+    mouseCamDown = true;
+    lastCamX = e.clientX;
+    lastCamY = e.clientY;
+  });
+  window.addEventListener("mousemove", (e) => {
+    if (!mouseCamDown) return;
+    const dx = e.clientX - lastCamX;
+    const dy = e.clientY - lastCamY;
+    lastCamX = e.clientX;
+    lastCamY = e.clientY;
+    applyCameraDelta(dx, dy, 0.00975, 0.00825);
+  });
+  window.addEventListener("mouseup", () => { mouseCamDown = false; });
+
+  const joyZone = document.getElementById("joyZone");
+  const joyStick = document.getElementById("joyStick");
+
+  const ctrl = {
+    ix: 0,
+    iz: 0,
+    jumpHeld: false,
+    jumpBuf: 0
+  };
+
+  let joyPointer = null;
+  function updateJoy(cx, cy) {
+    const r = joyZone.getBoundingClientRect();
+    const ox = r.left + r.width * 0.5;
+    const oy = r.top + r.height * 0.5;
+    const maxR = r.width * 0.34;
+    let dx = cx - ox;
+    let dy = cy - oy;
+    const len = Math.hypot(dx, dy);
+    if (len > maxR) {
+      dx = (dx / len) * maxR;
+      dy = (dy / len) * maxR;
+    }
+    joyStick.style.transform = `translate3d(${dx}px, ${dy}px, 0px)`;
+    const nx = dx / maxR;
+    const ny = dy / maxR;
+    ctrl.ix = Math.abs(nx) < 0.12 ? 0 : nx;
+    ctrl.iz = Math.abs(ny) < 0.12 ? 0 : ny;
+  }
+
+  function clearJoy() {
+    joyPointer = null;
+    ctrl.ix = 0;
+    ctrl.iz = 0;
+    joyStick.style.transform = "translate3d(0px, 0px, 0px)";
+  }
+
+  joyZone.addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (joyPointer !== null) return;
+    const t = e.changedTouches[0];
+    joyPointer = t.identifier;
+    updateJoy(t.clientX, t.clientY);
+  }, { passive: false });
+
+  joyZone.addEventListener("touchmove", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const t = e.changedTouches[i];
+      if (t.identifier === joyPointer) {
+        updateJoy(t.clientX, t.clientY);
+        break;
+      }
+    }
+  }, { passive: false });
+
+  joyZone.addEventListener("touchend", (e) => {
+    e.stopPropagation();
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === joyPointer) {
+        clearJoy();
+        break;
+      }
+    }
+  });
+  joyZone.addEventListener("touchcancel", clearJoy);
+
+  let mouseJoy = false;
+  joyZone.addEventListener("mousedown", (e) => {
+    e.stopPropagation();
+    mouseJoy = true;
+    updateJoy(e.clientX, e.clientY);
+  });
+  window.addEventListener("mousemove", (e) => {
+    if (mouseJoy) updateJoy(e.clientX, e.clientY);
+  });
+  window.addEventListener("mouseup", () => {
+    if (mouseJoy) {
+      mouseJoy = false;
+      clearJoy();
+    }
+  });
+
+  function pressJump() {
+    ensureAudio();
+    ctrl.jumpHeld = true;
+    ctrl.jumpBuf = 0.15;
+    jumpBtn.classList.add("pressed");
+  }
+
+  function releaseJump() {
+    ctrl.jumpHeld = false;
+    jumpBtn.classList.remove("pressed");
+  }
+
+  jumpBtn.addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    pressJump();
+  }, { passive: false });
+  jumpBtn.addEventListener("touchend", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    releaseJump();
+  }, { passive: false });
+  jumpBtn.addEventListener("touchcancel", releaseJump);
+  jumpBtn.addEventListener("mousedown", (e) => {
+    e.stopPropagation();
+    pressJump();
+  });
+  window.addEventListener("mouseup", releaseJump);
+
+  const keyDowns = {};
+  function syncKeys() {
+    const l = keyDowns["ArrowLeft"] || keyDowns["KeyA"] ? -1 : 0;
+    const r = keyDowns["ArrowRight"] || keyDowns["KeyD"] ? 1 : 0;
+    const u = keyDowns["ArrowUp"] || keyDowns["KeyW"] ? -1 : 0;
+    const d = keyDowns["ArrowDown"] || keyDowns["KeyS"] ? 1 : 0;
+    ctrl.ix = l + r;
+    ctrl.iz = u + d;
+  }
+
+  window.addEventListener("keydown", (e) => {
+    keyDowns[e.code] = true;
+    syncKeys();
+    if (e.code === "Space" && !e.repeat) pressJump();
+  });
+  window.addEventListener("keyup", (e) => {
+    keyDowns[e.code] = false;
+    syncKeys();
+    if (e.code === "Space") releaseJump();
+  });
+
+  function resolvePlatformCollisions(p, prevX, prevY, prevZ) {
+    const approxIdx = computeCurrentBlock(p.y);
+    const wasGround = p.onGround;
+    p.onGround = false;
+
+    const halfPW = PLAYER_W * 0.5;
+    const halfPD = PLAYER_D * 0.5;
+
+    for (let i = Math.max(0, approxIdx - 2); i <= approxIdx + 2; i++) {
+      const b = getBlockAt(i);
+      const halfBW = b.w * 0.5;
+      const halfBH = b.h * 0.5;
+      const halfBD = b.d * 0.5;
+
+      const minBX = b.x - halfBW;
+      const maxBX = b.x + halfBW;
+      const minBY = b.y - halfBH;
+      const maxBY = b.y + halfBH;
+      const minBZ = b.z - halfBD;
+      const maxBZ = b.z + halfBD;
+
+      const overlapX = (p.x + halfPW > minBX) && (p.x - halfPW < maxBX);
+      const overlapZ = (p.z + halfPD > minBZ) && (p.z - halfPD < maxBZ);
+
+      if (overlapX && overlapZ && p.vy <= 0 && prevY >= maxBY - 0.16 && p.y <= maxBY + 0.03) {
+        p.y = maxBY;
+        p.vy = 0;
+        p.onGround = true;
+        if (!wasGround) p.squashY = 0.76;
+
+        if (b.kind === "milestone" && i > p.checkpointBlock) {
+          p.checkpointBlock = i;
+          playCheckpointSound();
+          sendStateNow(true);
+        }
+        continue;
+      }
+
+      const overlapY = (p.y + PLAYER_H > minBY + 0.05) && (p.y < maxBY - 0.05);
+
+      if (overlapY && overlapZ) {
+        if (prevX + halfPW <= minBX + 0.1 && p.x + halfPW > minBX) {
+          p.x = minBX - halfPW;
+          p.vx = 0;
+        } else if (prevX - halfPW >= maxBX - 0.1 && p.x - halfPW < maxBX) {
+          p.x = maxBX + halfPW;
+          p.vx = 0;
+        }
+      }
+
+      const overlapXNow = (p.x + halfPW > minBX) && (p.x - halfPW < maxBX);
+      if (overlapY && overlapXNow) {
+        if (prevZ + halfPD <= minBZ + 0.1 && p.z + halfPD > minBZ) {
+          p.z = minBZ - halfPD;
+          p.vz = 0;
+        } else if (prevZ - halfPD >= maxBZ - 0.1 && p.z - halfPD < maxBZ) {
+          p.z = maxBZ + halfPD;
+          p.vz = 0;
+        }
+      }
+
+      if (overlapXNow && overlapZ && p.vy > 0 && prevY + PLAYER_H <= minBY + 0.14 && p.y + PLAYER_H > minBY) {
+        p.y = minBY - PLAYER_H;
+        p.vy = 0;
+      }
+    }
+
+    const updatedBlock = computeCurrentBlock(p.y);
+    if (updatedBlock !== p.currentBlock) {
+      p.currentBlock = updatedBlock;
+      refreshUI();
+      sendStateNow(true);
+    }
+  }
+
+  function hermite(p0, v0, p1, v1, t, dtSec) {
+    const t2 = t * t;
+    const t3 = t2 * t;
+    const h00 = 2 * t3 - 3 * t2 + 1;
+    const h10 = t3 - 2 * t2 + t;
+    const h01 = -2 * t3 + 3 * t2;
+    const h11 = t3 - t2;
+    return h00 * p0 + h10 * dtSec * v0 + h01 * p1 + h11 * dtSec * v1;
+  }
+
+  function updateSquashAndAnim(p, speed, dt) {
+    p.squashY += (1 - p.squashY) * Math.min(1, dt * 15);
+    const inv = 1 / Math.sqrt(Math.max(0.5, p.squashY));
+    p.scaleX = inv;
+    p.scaleZ = inv;
+
+    if (p.onGround && speed > 0.25) {
+      p.animTime += dt * (speed * 1.65);
+    } else if (!p.onGround) {
+      p.animTime += dt * 2.0;
+    } else {
+      p.animTime += dt * 1.4;
+    }
+  }
+
+  function interpolateRemotePlayer(op, dt) {
+    const buf = op.netBuffer;
+    if (buf.length === 0) return;
+
+    const renderTime = performance.now() - INTERP_DELAY_MS;
+    while (buf.length >= 2 && buf[1].t <= renderTime) buf.shift();
+
+    const prevX = op.x;
+    const prevZ = op.z;
+    const wasOnGround = op.onGround;
+    let rawTargetFacing = op.facing;
+
+    if (buf.length >= 2) {
+      const s0 = buf[0];
+      const s1 = buf[1];
+      const spanMs = Math.max(1, s1.t - s0.t);
+      const spanSec = spanMs / 1000;
+      const alpha = Math.max(0, Math.min(1, (renderTime - s0.t) / spanMs));
+
+      if (Math.hypot(s1.x - s0.x, s1.y - s0.y, s1.z - s0.z) > 10) {
+        op.x = s1.x;
+        op.y = s1.y;
+        op.z = s1.z;
+      } else {
+        op.x = hermite(s0.x, s0.vx, s1.x, s1.vx, alpha, spanSec);
+        op.y = hermite(s0.y, s0.vy, s1.y, s1.vy, alpha, spanSec);
+        op.z = hermite(s0.z, s0.vz, s1.z, s1.vz, alpha, spanSec);
+      }
+
+      op.vx = s0.vx + (s1.vx - s0.vx) * alpha;
+      op.vy = s0.vy + (s1.vy - s0.vy) * alpha;
+      op.vz = s0.vz + (s1.vz - s0.vz) * alpha;
+      rawTargetFacing = lerpAngle(s0.facing, s1.facing, alpha);
+      op.squashY = s0.squashY + (s1.squashY - s0.squashY) * alpha;
+      op.scaleX = s0.scaleX + (s1.scaleX - s0.scaleX) * alpha;
+      op.scaleZ = s0.scaleZ + (s1.scaleZ - s0.scaleZ) * alpha;
+      op.onGround = alpha < 0.5 ? s0.onGround : s1.onGround;
+    } else {
+      const s0 = buf[0];
+      const extraSec = Math.min(0.12, Math.max(0, (renderTime - s0.t) / 1000));
+      const tx = s0.x + s0.vx * extraSec;
+      const ty = s0.y + s0.vy * extraSec - (s0.onGround ? 0 : 0.5 * GRAVITY * extraSec * extraSec);
+      const tz = s0.z + s0.vz * extraSec;
+
+      const k = 1 - Math.exp(-26 * dt);
+      op.x += (tx - op.x) * k;
+      op.y += (ty - op.y) * k;
+      op.z += (tz - op.z) * k;
+      op.vx = s0.vx;
+      op.vy = s0.vy;
+      op.vz = s0.vz;
+      rawTargetFacing = s0.facing;
+      op.squashY += (s0.squashY - op.squashY) * k;
+      op.scaleX += (s0.scaleX - op.scaleX) * k;
+      op.scaleZ += (s0.scaleZ - op.scaleZ) * k;
+      op.onGround = s0.onGround;
+    }
+
+    const visualSpeed = Math.hypot(op.x - prevX, op.z - prevZ) / Math.max(0.0001, dt);
+    const velSpeed = Math.hypot(op.vx, op.vz);
+    op.remoteSpeed = visualSpeed * 0.6 + velSpeed * 0.4;
+
+    if (op.remoteSpeed > 0.65) {
+      op.facing = lerpAngle(op.facing, rawTargetFacing, Math.min(1, dt * 14));
+    }
+
+    const bNow = computeCurrentBlock(op.y);
+    if (bNow !== op.currentBlock) {
+      op.currentBlock = bNow;
+      refreshUI();
+    }
+
+    if (!wasOnGround && op.onGround) {
+      op.squashY = 0.76;
+    } else if (wasOnGround && !op.onGround && op.vy > 2) {
+      op.squashY = 1.24;
+    }
+
+    updateSquashAndAnim(op, op.remoteSpeed, dt);
+  }
+
+  function stepSimulation(dt) {
+    if (ctrl.jumpBuf > 0) ctrl.jumpBuf = Math.max(0, ctrl.jumpBuf - dt);
+
+    if (myPlayer) {
+      const p = players[myPlayer];
+      const prevX = p.x;
+      const prevY = p.y;
+      const prevZ = p.z;
+      const prevGround = p.onGround;
+
+      const mag = Math.hypot(ctrl.ix, ctrl.iz);
+      const nix = mag > 1 ? ctrl.ix / mag : ctrl.ix;
+      const niz = mag > 1 ? ctrl.iz / mag : ctrl.iz;
+
+      const sinY = Math.sin(camYaw);
+      const cosY = Math.cos(camYaw);
+      p.vx = (nix * cosY + niz * sinY) * MOVE_SPEED;
+      p.vz = (-nix * sinY + niz * cosY) * MOVE_SPEED;
+
+      const horizSpeed = Math.hypot(p.vx, p.vz);
+      if (horizSpeed > 0.8) {
+        p.facing = lerpAngle(p.facing, normalizeAngle(Math.atan2(p.vx, p.vz)), Math.min(1, dt * 12));
+      }
+
+      if (ctrl.jumpBuf > 0 && p.onGround) {
+        p.vy = JUMP_VEL;
+        p.onGround = false;
+        ctrl.jumpBuf = 0;
+        p.squashY = 1.25;
+        playJumpSound();
+      }
+
+      if (!ctrl.jumpHeld && p.vy > 4.5) p.vy -= GRAVITY * 1.25 * dt;
+      p.vy = Math.max(-24, p.vy - GRAVITY * dt);
+
+      p.x = Math.max(-13, Math.min(13, p.x + p.vx * dt));
+      p.z = Math.max(-10, Math.min(10, p.z + p.vz * dt));
+      p.y += p.vy * dt;
+
+      resolvePlatformCollisions(p, prevX, prevY, prevZ);
+
+      const abyssFloorLimit = p.checkpointBlock * STEP_Y - 10.5;
+      if (p.y < abyssFloorLimit) {
+        const safeIdx = Math.max(0, p.checkpointBlock);
+        const sb = getBlockAt(safeIdx);
+        const ox = safeIdx === 0 ? (myPlayer === "teuzin" ? -1.1 : 1.1) : 0;
+        p.x = sb.x + ox;
+        p.z = sb.z;
+        p.y = sb.y + sb.h * 0.5 + 0.05;
+        p.vx = 0;
+        p.vy = 0;
+        p.vz = 0;
+        p.onGround = true;
+        p.squashY = 0.72;
+        p.currentBlock = computeCurrentBlock(p.y);
+        playDeathFallSound();
+        refreshUI();
+        sendStateNow(true);
+      }
+
+      if (prevGround !== p.onGround) sendStateNow(true);
+      updateSquashAndAnim(p, horizSpeed, dt);
+    }
+
+    if (players.teuzin.active && myPlayer !== "teuzin") interpolateRemotePlayer(players.teuzin, dt);
+    if (players.niella.active && myPlayer !== "niella") interpolateRemotePlayer(players.niella, dt);
+
+    syncLocalRenderedBlocks();
+  }
+
+  function animateAvatar(slot) {
+    const p = players[slot];
+    const av = avatars[slot];
+    if (!p.active) {
+      av.root.visible = false;
+      return;
+    }
+    av.root.visible = true;
+    av.root.position.set(p.x, p.y, p.z);
+    av.root.rotation.y = p.facing;
+    av.bodyGroup.scale.set(p.scaleX, p.squashY, p.scaleZ);
+
+    const speed = myPlayer === slot ? Math.hypot(p.vx, p.vz) : p.remoteSpeed;
+    const swing = speed > 0.25 ? Math.sin(p.animTime) * 0.72 : Math.sin(p.animTime) * 0.06;
+
+    av.leftLeg.rotation.x = swing;
+    av.rightLeg.rotation.x = -swing;
+    av.leftArm.rotation.x = -swing * 0.85;
+    av.rightArm.rotation.x = swing * 0.85;
+  }
+
+  const camPos = new THREE.Vector3(0, 5.5, 13.5);
+  const camLook = new THREE.Vector3(0, 2.2, 0);
+
+  function updateCameraAndLights(dt) {
+    const rotSmooth = 1 - Math.exp(-36 * dt);
+    camYaw += (targetCamYaw - camYaw) * rotSmooth;
+    camPitch += (targetCamPitch - camPitch) * rotSmooth;
+
+    const refP = getFocusPlayer();
+    const focusX = refP ? refP.x : 0;
+    const focusY = refP ? refP.y + 1.1 : 1.4;
+    const focusZ = refP ? refP.z : 0;
+
+    const camDist = 13.5;
+    const horizDist = camDist * Math.cos(camPitch);
+    const desiredPosX = focusX + Math.sin(camYaw) * horizDist;
+    const desiredPosY = focusY + Math.sin(camPitch) * camDist + 1.2;
+    const desiredPosZ = focusZ + Math.cos(camYaw) * horizDist;
+
+    const k = 1 - Math.exp(-24 * dt);
+    camPos.x += (desiredPosX - camPos.x) * k;
+    camPos.y += (desiredPosY - camPos.y) * k;
+    camPos.z += (desiredPosZ - camPos.z) * k;
+
+    camLook.x += (focusX - camLook.x) * k;
+    camLook.y += (focusY - camLook.y) * k;
+    camLook.z += (focusZ - camLook.z) * k;
+
+    camera.position.copy(camPos);
+    camera.lookAt(camLook);
+
+    dirLight.position.set(focusX + 10, focusY + 24, focusZ + 14);
+    dirLight.target.position.set(focusX, focusY, focusZ);
+    dirLight.target.updateMatrixWorld();
+
+    rimLight.position.set(focusX, focusY + 4, focusZ + 4);
+    skyBodiesGroup.position.set(focusX, focusY, focusZ);
+    abyssGroup.position.set(focusX, focusY - 46, focusZ);
+    abyssPoints.position.set(focusX, focusY - 12, focusZ);
+  }
+
+  window.addEventListener("resize", () => {
+    const w = Math.max(1, window.innerWidth);
+    const h = Math.max(1, window.innerHeight);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(w, h, false);
+  });
+
+  syncLocalRenderedBlocks();
+  bindRealtime();
+  bindVoiceSignaling();
+  refreshUI();
+  updateFullscreenIcon();
+  updateVoiceUI();
+
+  let prevTime = performance.now();
+  let lastRenderTime = performance.now();
+  let accumulator = 0;
+
+  function renderLoop(now) {
+    requestAnimationFrame(renderLoop);
+
+    const elapsedRender = now - lastRenderTime;
+    if (elapsedRender < FRAME_INTERVAL - 0.5) return;
+    lastRenderTime = now - (elapsedRender % FRAME_INTERVAL);
+
+    const rawDt = Math.max(0, (now - prevTime) / 1000);
+    prevTime = now;
+    const frameDt = Math.min(rawDt, 0.1);
+
+    accumulator += frameDt;
+    while (accumulator >= FIXED_DT) {
+      stepSimulation(FIXED_DT);
+      accumulator -= FIXED_DT;
+    }
+
+    animateAvatar("teuzin");
+    animateAvatar("niella");
+    updateCameraAndLights(frameDt);
+
+    renderer.render(scene, camera);
+  }
+
+  requestAnimationFrame(renderLoop);
 </script>
 </body>
 </html>
