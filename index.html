@@ -105,10 +105,39 @@
             cursor: not-allowed;
             transform: none;
         }
+        #guest-mp3-bar {
+            display: none;
+            position: fixed;
+            bottom: 12px;
+            right: 12px;
+            z-index: 9999;
+            background: rgba(24, 24, 27, 0.92);
+            border: 1px solid #27272a;
+            border-radius: 10px;
+            padding: 6px 10px;
+            gap: 6px;
+            align-items: center;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+        }
+        #guest-mp3-bar button {
+            width: auto;
+            margin: 0;
+            padding: 5px 9px;
+            font-size: 0.75rem;
+            border-radius: 7px;
+        }
+        #guest-mp3-label {
+            font-size: 0.75rem;
+            color: #e4e4e7;
+            max-width: 140px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
     </style>
 </head>
 <body>
-    <iframe id="app-frame" title="Guest"></iframe>
+    <iframe id="app-frame" title="Guest" allow="autoplay; fullscreen" allowfullscreen webkitallowfullscreen mozallowfullscreen></iframe>
 
     <div id="erro-conexao">
         <div class="debug-box">
@@ -120,6 +149,14 @@
             <div id="debug-status" class="status-txt">ROTA 0/6 • SEM CONEXÃO</div>
             <button id="btn-recarregar" onclick="recarregar()">Recarregar 🔃</button>
         </div>
+    </div>
+
+    <audio id="guest-mp3" preload="auto" loop></audio>
+
+    <div id="guest-mp3-bar">
+        <button id="btn-guest-toggle" type="button">Play</button>
+        <button id="btn-guest-next" type="button">Faixa</button>
+        <span id="guest-mp3-label">MP3</span>
     </div>
 
     <script>
@@ -136,6 +173,374 @@
         const telaErro = document.getElementById('erro-conexao');
         const debugStatus = document.getElementById('debug-status');
         const btnRecarregar = document.getElementById('btn-recarregar');
+
+        const guestMp3 = document.getElementById('guest-mp3');
+        const guestMp3Bar = document.getElementById('guest-mp3-bar');
+        const btnGuestToggle = document.getElementById('btn-guest-toggle');
+        const btnGuestNext = document.getElementById('btn-guest-next');
+        const guestMp3Label = document.getElementById('guest-mp3-label');
+
+        let servidorAtivo = SERVER_URLS[0];
+        let mp3List = [];
+        let mp3Idx = 0;
+        let mp3Wanted = false;
+
+        window.guestMp3Links = [];
+        window.getGuestMp3Links = () => [...window.guestMp3Links];
+
+        function obterElementoTelaCheia() {
+            return (
+                document.fullscreenElement ||
+                document.webkitFullscreenElement ||
+                document.mozFullScreenElement ||
+                document.msFullscreenElement ||
+                null
+            );
+        }
+
+        function solicitarTelaCheia(alvo) {
+            const el = alvo || iframe || document.documentElement;
+            const req =
+                el.requestFullscreen ||
+                el.webkitRequestFullscreen ||
+                el.mozRequestFullScreen ||
+                el.msRequestFullscreen;
+            if (typeof req === 'function') {
+                try {
+                    const out = req.call(el);
+                    if (out && typeof out.catch === 'function') out.catch(() => {});
+                } catch (_) {}
+            }
+        }
+
+        function fecharTelaCheia() {
+            const exit =
+                document.exitFullscreen ||
+                document.webkitExitFullscreen ||
+                document.mozCancelFullScreen ||
+                document.msExitFullscreen;
+            if (typeof exit === 'function') {
+                try {
+                    const out = exit.call(document);
+                    if (out && typeof out.catch === 'function') out.catch(() => {});
+                } catch (_) {}
+            }
+        }
+
+        function acionarTelaCheia(modo) {
+            const atual = obterElementoTelaCheia();
+            if (modo === 'enter') {
+                solicitarTelaCheia(iframe);
+                return;
+            }
+            if (modo === 'exit') {
+                if (atual) fecharTelaCheia();
+                return;
+            }
+            if (atual) fecharTelaCheia();
+            else solicitarTelaCheia(iframe);
+        }
+
+        function avisarTelaCheiaAoIframe() {
+            const ativa = Boolean(obterElementoTelaCheia());
+            if (iframe && iframe.contentWindow) {
+                try {
+                    iframe.contentWindow.postMessage(
+                        { type: 'fullscreen_change', tipo: 'tela_cheia_estado', fullscreen: ativa },
+                        '*'
+                    );
+                } catch (_) {}
+            }
+        }
+
+        ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange'].forEach((ev) => {
+            document.addEventListener(ev, avisarTelaCheiaAoIframe);
+        });
+
+        function obterBaseServidor() {
+            try {
+                if (iframe && iframe.src) {
+                    return new URL(iframe.src, window.location.href).origin;
+                }
+            } catch (_) {}
+            return servidorAtivo || window.location.origin;
+        }
+
+        function parecerLinkMp3(valor) {
+            if (typeof valor !== 'string') return false;
+            const s = valor.trim();
+            if (!s) return false;
+            const lower = s.toLowerCase();
+            if (lower.startsWith('data:audio/mpeg') || lower.startsWith('data:audio/mp3')) return true;
+            if (lower.includes('.mp3')) return true;
+            if (lower.includes('format=mp3') || lower.includes('type=mp3') || lower.includes('ext=mp3') || lower.includes('codec=mp3')) return true;
+            if (lower.startsWith('blob:') && lower.includes('mp3')) return true;
+            return false;
+        }
+
+        function resolverUrlMp3(url) {
+            if (!url || typeof url !== 'string') return '';
+            const limpa = url.trim();
+            if (limpa.startsWith('blob:') || limpa.startsWith('data:')) {
+                return limpa;
+            }
+            if (limpa.startsWith('//')) {
+                const proto = window.location.protocol === 'https:' ? 'https:' : 'http:';
+                return `${proto}${limpa}`;
+            }
+            if (limpa.startsWith('http://') || limpa.startsWith('https://')) {
+                return limpa;
+            }
+            const base = obterBaseServidor();
+            if (limpa.startsWith('/')) {
+                return `${base}${limpa}`;
+            }
+            return `${base}/${limpa}`;
+        }
+
+        function coletarMp3s(valor, setDestino, visitados) {
+            if (!valor) return;
+            if (typeof valor === 'string') {
+                const matches = valor.match(/(?:https?:\/\/|blob:|data:audio\/(?:mpeg|mp3)[^"'\s<>)]*|\/)?[^\s"'<>()]+?\.mp3(?:[?#][^\s"'<>()]*)?/gi);
+                if (matches && matches.length > 0) {
+                    matches.forEach((m) => {
+                        const resolvida = resolverUrlMp3(m);
+                        if (resolvida) setDestino.add(resolvida);
+                    });
+                } else if (parecerLinkMp3(valor)) {
+                    const resolvida = resolverUrlMp3(valor);
+                    if (resolvida) setDestino.add(resolvida);
+                }
+                return;
+            }
+            if (typeof valor !== 'object') return;
+            if (visitados.has(valor)) return;
+            visitados.add(valor);
+
+            if (Array.isArray(valor)) {
+                valor.forEach((item) => coletarMp3s(item, setDestino, visitados));
+                return;
+            }
+
+            Object.values(valor).forEach((v) => coletarMp3s(v, setDestino, visitados));
+        }
+
+        function atualizarListaMp3DoPayload(d) {
+            const setUnicos = new Set(mp3List);
+            const visitados = new WeakSet();
+            coletarMp3s(d, setUnicos, visitados);
+
+            if (setUnicos.size > 0) {
+                mp3List = Array.from(setUnicos);
+                window.guestMp3Links = [...mp3List];
+                guestMp3Bar.style.display = 'flex';
+                if (!guestMp3Label.textContent || guestMp3Label.textContent === 'MP3') {
+                    guestMp3Label.textContent = obterNomeFaixa(mp3List[mp3Idx] || mp3List[0]);
+                }
+            }
+
+            if (typeof d.index === 'number' && Number.isFinite(d.index) && mp3List.length > 0) {
+                mp3Idx = ((Math.trunc(d.index) % mp3List.length) + mp3List.length) % mp3List.length;
+                guestMp3Label.textContent = obterNomeFaixa(mp3List[mp3Idx]);
+            } else if (typeof d.currentTrack === 'string' && mp3List.length > 0) {
+                const idx = mp3List.indexOf(resolverUrlMp3(d.currentTrack));
+                if (idx >= 0) {
+                    mp3Idx = idx;
+                    guestMp3Label.textContent = obterNomeFaixa(mp3List[mp3Idx]);
+                }
+            } else if (typeof d.url === 'string' && mp3List.length > 0) {
+                const idx = mp3List.indexOf(resolverUrlMp3(d.url));
+                if (idx >= 0) {
+                    mp3Idx = idx;
+                    guestMp3Label.textContent = obterNomeFaixa(mp3List[mp3Idx]);
+                }
+            }
+        }
+
+        function solicitarMp3AoIframe() {
+            if (iframe && iframe.contentWindow) {
+                try {
+                    iframe.contentWindow.postMessage({ type: 'request_mp3_tracks', tipo: 'listar_mp3', source: 'guest-mp3-bridge' }, '*');
+                } catch (_) {}
+            }
+        }
+
+        function escanearIframeMesmaOrigem() {
+            try {
+                const doc = iframe.contentDocument || (iframe.contentWindow && iframe.contentWindow.document);
+                if (!doc) return;
+                const encontrados = new Set(mp3List);
+                const visitados = new WeakSet();
+
+                doc.querySelectorAll('audio, source, a, [data-mp3], [data-src], [src]').forEach((el) => {
+                    ['src', 'currentSrc', 'href', 'data-mp3', 'data-src'].forEach((attr) => {
+                        const val = el[attr] || (el.getAttribute && el.getAttribute(attr));
+                        if (val) coletarMp3s(val, encontrados, visitados);
+                    });
+                });
+
+                const win = iframe.contentWindow;
+                if (win) {
+                    ['MUSIC_TRACKS', 'mp3List', 'tracks', 'playlist'].forEach((prop) => {
+                        if (prop in win) {
+                            coletarMp3s(win[prop], encontrados, visitados);
+                        }
+                    });
+                }
+
+                if (encontrados.size > 0) {
+                    mp3List = Array.from(encontrados);
+                    window.guestMp3Links = [...mp3List];
+                    guestMp3Bar.style.display = 'flex';
+                    if (!guestMp3Label.textContent || guestMp3Label.textContent === 'MP3') {
+                        guestMp3Label.textContent = obterNomeFaixa(mp3List[mp3Idx] || mp3List[0]);
+                    }
+                }
+            } catch (_) {}
+        }
+
+        function obterNomeFaixa(url) {
+            if (!url) return 'MP3';
+            if (url.startsWith('data:audio/')) return 'Audio MP3';
+            try {
+                const p = new URL(url, window.location.href);
+                const parte = p.pathname.split('/').filter(Boolean).pop() || p.searchParams.get('file') || p.searchParams.get('track') || 'MP3';
+                const dec = decodeURIComponent(decodeURIComponent(parte));
+                return dec.replace(/\?.*$/, '');
+            } catch (_) {
+                const limpa = url.split('?')[0].split('/').pop() || 'MP3';
+                try {
+                    return decodeURIComponent(limpa);
+                } catch (__) {
+                    return limpa;
+                }
+            }
+        }
+
+        async function tocarMp3NoGuest(url, tempoSec, volume) {
+            const finalUrl = resolverUrlMp3(url);
+            if (!finalUrl) return;
+
+            mp3Wanted = true;
+            guestMp3Bar.style.display = 'flex';
+            guestMp3Label.textContent = obterNomeFaixa(finalUrl);
+
+            if (typeof volume === 'number' && Number.isFinite(volume)) {
+                guestMp3.volume = Math.max(0, Math.min(1, volume));
+            }
+
+            if (guestMp3.src !== finalUrl) {
+                guestMp3.src = finalUrl;
+                guestMp3.load();
+            }
+
+            if (typeof tempoSec === 'number' && isFinite(tempoSec) && tempoSec >= 0) {
+                const aplicarPosicao = () => {
+                    if (guestMp3.duration && isFinite(guestMp3.duration) && guestMp3.duration > 0) {
+                        const alvo = tempoSec % guestMp3.duration;
+                        if (Math.abs(guestMp3.currentTime - alvo) > 0.5) {
+                            guestMp3.currentTime = alvo;
+                        }
+                    }
+                };
+                if (guestMp3.readyState >= 1) aplicarPosicao();
+                else guestMp3.addEventListener('loadedmetadata', aplicarPosicao, { once: true });
+            }
+
+            try {
+                await guestMp3.play();
+                btnGuestToggle.textContent = 'Pause';
+            } catch (_) {
+                btnGuestToggle.textContent = 'Play';
+            }
+        }
+
+        window.addEventListener('pointerdown', () => {
+            if (mp3Wanted && guestMp3.src && guestMp3.paused) {
+                guestMp3.play().then(() => {
+                    btnGuestToggle.textContent = 'Pause';
+                }).catch(() => {});
+            }
+        });
+
+        btnGuestToggle.addEventListener('click', async () => {
+            if (!guestMp3.src && mp3List.length > 0) {
+                await tocarMp3NoGuest(mp3List[mp3Idx], 0, guestMp3.volume);
+                return;
+            }
+            if (!guestMp3.src) return;
+            if (guestMp3.paused) {
+                mp3Wanted = true;
+                try {
+                    await guestMp3.play();
+                    btnGuestToggle.textContent = 'Pause';
+                } catch (_) {}
+            } else {
+                mp3Wanted = false;
+                guestMp3.pause();
+                btnGuestToggle.textContent = 'Play';
+            }
+        });
+
+        btnGuestNext.addEventListener('click', () => {
+            if (mp3List.length === 0) return;
+            mp3Idx = (mp3Idx + 1) % mp3List.length;
+            tocarMp3NoGuest(mp3List[mp3Idx], 0, guestMp3.volume);
+        });
+
+        iframe.addEventListener('load', () => {
+            solicitarMp3AoIframe();
+            escanearIframeMesmaOrigem();
+            avisarTelaCheiaAoIframe();
+        });
+
+        setInterval(() => {
+            if (iframe.style.display !== 'none') {
+                solicitarMp3AoIframe();
+                escanearIframeMesmaOrigem();
+            }
+        }, 2500);
+
+        window.addEventListener('message', (event) => {
+            if (iframe.contentWindow && event.source && event.source !== iframe.contentWindow) return;
+            let d = event.data;
+            if (typeof d === 'string') {
+                try {
+                    d = JSON.parse(d);
+                } catch (_) {
+                    d = { raw: d };
+                }
+            }
+            if (!d || typeof d !== 'object') return;
+
+            const acaoFs = d.type || d.tipo || d.action;
+            if (
+                acaoFs === 'toggle_fullscreen' ||
+                acaoFs === 'request_fullscreen' ||
+                acaoFs === 'enter_fullscreen' ||
+                acaoFs === 'exit_fullscreen' ||
+                acaoFs === 'tela_cheia' ||
+                acaoFs === 'alternar_tela_cheia'
+            ) {
+                if (acaoFs === 'enter_fullscreen') acionarTelaCheia('enter');
+                else if (acaoFs === 'exit_fullscreen') acionarTelaCheia('exit');
+                else acionarTelaCheia('toggle');
+                return;
+            }
+
+            atualizarListaMp3DoPayload(d);
+
+            if (d.tipo === 'tocar_mp3' || d.type === 'play_mp3') {
+                const alvoUrl = d.url || d.src || d.currentTrack || (mp3List.length > 0 ? mp3List[mp3Idx] : '');
+                tocarMp3NoGuest(alvoUrl, d.tempoSec ?? d.currentTime, d.volume);
+            } else if (d.tipo === 'pausar_mp3' || d.type === 'pause_mp3') {
+                mp3Wanted = false;
+                guestMp3.pause();
+                btnGuestToggle.textContent = 'Play';
+            } else if ((d.tipo === 'volume_mp3' || d.type === 'volume_mp3') && typeof d.volume === 'number') {
+                guestMp3.volume = Math.max(0, Math.min(1, d.volume));
+            }
+        });
 
         async function testarUrl(url, timeoutMs = 1500) {
             const controller = new AbortController();
@@ -155,10 +560,15 @@
         }
 
         function exibirApp(url) {
+            servidorAtivo = url;
             telaErro.style.display = 'none';
             iframe.style.display = 'block';
             if (iframe.src !== url) {
                 iframe.src = url;
+            } else {
+                solicitarMp3AoIframe();
+                escanearIframeMesmaOrigem();
+                avisarTelaCheiaAoIframe();
             }
         }
 
